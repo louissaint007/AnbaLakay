@@ -19,6 +19,13 @@ module.exports = async function (req, res) {
     const provider=await fetch('https://api.tranzak.co/api/gateway/v1/payments',{method:'POST',headers:{'X-Api-Key':key,'Content-Type':'application/json'},body:JSON.stringify({amount:500,currency:'HTG',payment_method:'moncash',customer_name:'Test Anbalakay',reference})});
     const data=await provider.json();
     if(!provider.ok) return res.status(502).json({error:'sandbox_provider_error'});
-    return res.status(200).json({test_mode:true,reference,transaction_id:data.transaction_id,status:data.status,payment_url:data.payment_url});
+    if(data.test_mode!==true || !data.transaction_id) return res.status(502).json({error:'sandbox_confirmation_missing'});
+    const id=String(data.transaction_id);
+    if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)) return res.status(502).json({error:'sandbox_invalid_reference'});
+    const check=await fetch('https://api.tranzak.co/api/gateway/v1/payments/'+encodeURIComponent(id)+'/verify',{method:'POST',headers:{'X-Api-Key':key,'Content-Type':'application/json'}});
+    const verified=await check.json();
+    if(!check.ok) return res.status(502).json({error:'sandbox_verification_failed'});
+    const status=verified.status || verified.data?.status || 'unknown';
+    return res.status(200).json({test_mode:true,reference,transaction_id:id,status});
   } catch { return res.status(502).json({error:'sandbox_unavailable'}); }
 };
