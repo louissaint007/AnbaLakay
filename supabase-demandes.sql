@@ -17,3 +17,5 @@ grant execute on function private.accept_anbalakay_quote(uuid) to authenticated;
 create function public.accept_anbalakay_quote(quote_id uuid) returns boolean language sql security invoker set search_path = '' as $$ select private.accept_anbalakay_quote(quote_id) $$;
 revoke all on function public.accept_anbalakay_quote(uuid) from public,anon;
 grant execute on function public.accept_anbalakay_quote(uuid) to authenticated;
+alter table public.anbalakay_quotes add column customer_name text not null default '' check (char_length(customer_name)<=120), add column customer_phone text not null default '' check (char_length(customer_phone)<=40);
+grant insert (customer_name,customer_phone) on public.anbalakay_quotes to authenticated;
