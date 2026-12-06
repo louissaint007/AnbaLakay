@@ -5,3 +5,5 @@
 .collection-foot{justify-content:flex-end}
 @media(max-width:900px){header .admin-link{display:block!important;font-size:11px!important;margin-left:auto}header .admin-link:after{content:none!important}}
 @media(max-width:650px){header{gap:8px}header .logo{min-width:0}header .admin-link{white-space:nowrap}.strip{white-space:normal;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:visible}.strip span{line-height:1.4}.zone-tags span{white-space:normal}.hero-actions{flex-wrap:wrap}.product-art video,.product-art img{max-width:100%}}
+
+@media(max-width:380px){header{height:auto;min-height:56px;flex-wrap:wrap;padding:10px 20px}header .logo{flex-basis:100%}header .admin-link{margin-left:0!important}header .bag{margin-left:auto}}
