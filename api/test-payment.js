@@ -1,0 +1,24 @@
+// Sandbox only. Never use this route for real customer orders.
+module.exports = async function (req, res) {
+  res.setHeader('Cache-Control','no-store');
+  if(req.method!=='POST') return res.status(405).json({error:'method_not_allowed'});
+  const key=process.env.TRANZAK_TEST_KEY || '';
+  if(!key.startsWith('tk_test_')) return res.status(503).json({error:'sandbox_not_configured'});
+  const token=(req.headers.authorization || '').replace(/^Bearer\s+/i,'');
+  if(!token) return res.status(401).json({error:'authentication_required'});
+  const apiKey=process.env.SUPABASE_PUBLISHABLE_KEY;
+  const url=process.env.SUPABASE_URL;
+  if(!apiKey || !url || url!=='https://pyehdtxtzsfapsgxurkn.supabase.co') return res.status(503).json({error:'authentication_not_configured'});
+  try {
+    const auth=await fetch(url+'/auth/v1/user',{headers:{apikey:apiKey,Authorization:'Bearer '+token}});
+    if(!auth.ok) return res.status(401).json({error:'invalid_session'});
+    const user=await auth.json();
+    const roles=await fetch(url+'/rest/v1/anbalakay_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id),{headers:{apikey:apiKey,Authorization:'Bearer '+token}});
+    if(!roles.ok || !(await roles.json()).length) return res.status(403).json({error:'admin_required'});
+    const reference='ANBA-TEST-'+crypto.randomUUID();
+    const provider=await fetch('https://api.tranzak.co/api/gateway/v1/payments',{method:'POST',headers:{'X-Api-Key':key,'Content-Type':'application/json'},body:JSON.stringify({amount:500,currency:'HTG',payment_method:'moncash',customer_name:'Test Anbalakay',reference})});
+    const data=await provider.json();
+    if(!provider.ok) return res.status(502).json({error:'sandbox_provider_error'});
+    return res.status(200).json({test_mode:true,reference,transaction_id:data.transaction_id,status:data.status,payment_url:data.payment_url});
+  } catch { return res.status(502).json({error:'sandbox_unavailable'}); }
+};

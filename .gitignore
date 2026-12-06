@@ -1,0 +1,5 @@
+# Fichiers locaux et secrets
+.appforge/
+.env*
+.vercel/
+node_modules/
