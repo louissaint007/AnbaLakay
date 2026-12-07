@@ -8,7 +8,7 @@ async function test(kind){let reference,updates=[];global.fetch=async(url,opts={
  if(url.endsWith('/auth/v1/user'))return reply(200,{id:'owner'});
  if(url.includes('/anbalakay_orders?'))return reply(200,[{id:order,user_id:kind==='other'?'someone-else':'owner',amount_htg:'1250.00',status:'a_confirmer',payment_status:'non_paye'}]);
  if(url.endsWith('/anbalakay_checkout_tests')){if(kind==='duplicate')return reply(409,{});reference=JSON.parse(opts.body).reference;return reply(201,[{id:'11111111-1111-4111-8111-111111111111'}])}
- if(url.includes('/anbalakay_checkout_tests?id=')){updates.push(JSON.parse(opts.body));return reply(204,{})}
+ if(url.includes('/anbalakay_checkout_tests?id=')){updates.push(JSON.parse(opts.body));return reply(200,[{id:'11111111-1111-4111-8111-111111111111'}])}
  if(url.endsWith('/payments')){assert.equal(JSON.parse(opts.body).amount,1250);if(kind==='provider_failure')return reply(400,{});return reply(201,{test_mode:true,transaction_id:'123'})}
  if(url.endsWith('/verify'))return reply(200,{data:{status:'completed'}});
  if(url.endsWith('/payments/123'))return reply(200,{data:{transaction_id:'123',reference,currency:'HTG',amount:kind==='bad_amount'?'1249.00':'1250.00',status:'completed'}});

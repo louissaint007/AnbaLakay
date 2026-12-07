@@ -13,7 +13,7 @@ module.exports=async function(req,res){
  const userHeaders={apikey:anon,Authorization:'Bearer '+token},adminHeaders={apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'};
  const fetchSafe=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout(12000)});
  let attempt=null;
- async function update(patch){const r=await fetchSafe(url+'/rest/v1/anbalakay_checkout_tests?id=eq.'+encodeURIComponent(attempt.id),{method:'PATCH',headers:adminHeaders,body:JSON.stringify({...patch,updated_at:new Date().toISOString()})});return r.ok}
+ async function update(patch){const r=await fetchSafe(url+'/rest/v1/anbalakay_checkout_tests?id=eq.'+encodeURIComponent(attempt.id)+'&status=in.(creating,processing,unknown)',{method:'PATCH',headers:{...adminHeaders,Prefer:'return=representation'},body:JSON.stringify({...patch,updated_at:new Date().toISOString()})});return r.ok&&(await r.json()).length===1}
  try{
   const a=await fetchSafe(url+'/auth/v1/user',{headers:userHeaders});if(!a.ok)return res.status(401).json({error:'invalid_session'});const user=await a.json();
   const r=await fetchSafe(url+'/rest/v1/anbalakay_orders?select=id,user_id,amount_htg,status,payment_status&id=eq.'+encodeURIComponent(orderId),{headers:userHeaders});
