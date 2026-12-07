@@ -43,6 +43,14 @@ module.exports = async function (req, res) {
     const verified=await check.json();
     if(!check.ok) return res.status(502).json({error:'sandbox_verification_failed'});
     const status=verified.status || verified.data?.status || 'unknown';
+    if(req.body?.order_id){
+      if(!['completed','processing','pending','failed'].includes(status)) return res.status(502).json({error:'sandbox_status_unknown'});
+      const retrieved=await fetch('https://api.tranzak.co/api/gateway/v1/payments/'+encodeURIComponent(id),{headers:{'X-Api-Key':key}});
+      const detail=(await retrieved.json()).data;
+      if(!retrieved.ok||!detail||String(detail.transaction_id)!==id||detail.reference!==reference||detail.currency!=='HTG'||Math.round(Number(detail.amount)*100)!==Math.round(amount*100)||detail.status!==status) return res.status(502).json({error:'sandbox_details_mismatch'});
+      const saved=await fetch(url+'/rest/v1/rpc/anbalakay_record_test_payment',{method:'POST',headers:{apikey:apiKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({p_order:req.body.order_id,p_transaction:id,p_reference:reference,p_amount:amount,p_status:status})});
+      if(!saved.ok || await saved.json()!==true) return res.status(502).json({error:'sandbox_result_not_recorded'});
+    }
     return res.status(200).json({test_mode:true,reference,transaction_id:id,status});
   } catch { return res.status(502).json({error:'sandbox_unavailable'}); }
 };
