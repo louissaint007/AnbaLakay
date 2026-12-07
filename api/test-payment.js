@@ -21,7 +21,7 @@ module.exports = async function (req, res) {
     const data=await provider.json();
     if(!provider.ok) {
       if(failure && provider.status===400 && data.error==='payment_processing_failed') return res.status(200).json({test_mode:true,status:'expected_failure'});
-      return res.status(502).json({error:'sandbox_provider_error'});
+      return res.status(502).json({error:'sandbox_provider_error',provider_http:provider.status,provider_code:typeof data.error==='string'&&/^[a-z0-9_]{1,80}$/.test(data.error)?data.error:'unknown'});
     }
     if(failure) return res.status(502).json({error:'sandbox_expected_failure_missing'});
     if(data.test_mode!==true || !data.transaction_id) return res.status(502).json({error:'sandbox_confirmation_missing'});
