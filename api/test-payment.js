@@ -15,9 +15,20 @@ module.exports = async function (req, res) {
     const user=await auth.json();
     const roles=await fetch(url+'/rest/v1/anbalakay_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id),{headers:{apikey:apiKey,Authorization:'Bearer '+token}});
     if(!roles.ok || !(await roles.json()).length) return res.status(403).json({error:'admin_required'});
+    let amount=500;
+    if(req.body?.order_id){
+      const orderId=String(req.body.order_id);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) return res.status(400).json({error:'invalid_order'});
+      const orderResponse=await fetch(url+'/rest/v1/anbalakay_orders?select=id,amount_htg,payment_status&id=eq.'+encodeURIComponent(orderId),{headers:{apikey:apiKey,Authorization:'Bearer '+token}});
+      if(!orderResponse.ok) return res.status(502).json({error:'order_lookup_failed'});
+      const orders=await orderResponse.json(),order=orders[0];
+      if(!order || order.payment_status!=='non_paye') return res.status(404).json({error:'order_unavailable'});
+      amount=Number(order.amount_htg);
+      if(!Number.isFinite(amount)||amount<1||amount>10000000) return res.status(400).json({error:'invalid_amount'});
+    }
     const reference='ANBA-TEST-'+crypto.randomUUID();
     const failure=req.body?.scenario==='failure';
-    const provider=await fetch('https://api.tranzak.co/api/gateway/v1/payments',{method:'POST',headers:{'X-Api-Key':key,'Content-Type':'application/json'},body:JSON.stringify({amount:failure?1:500,currency:'HTG',payment_method:'moncash',customer_name:'Test Anbalakay',reference})});
+    const provider=await fetch('https://api.tranzak.co/api/gateway/v1/payments',{method:'POST',headers:{'X-Api-Key':key,'Content-Type':'application/json'},body:JSON.stringify({amount:failure?1:amount,currency:'HTG',payment_method:'moncash',customer_name:'Test Anbalakay',reference})});
     const data=await provider.json();
     if(!provider.ok) {
       if(failure && provider.status===400 && data.error==='payment_processing_failed') return res.status(200).json({test_mode:true,status:'expected_failure'});
