@@ -16,9 +16,14 @@ module.exports = async function (req, res) {
     const roles=await fetch(url+'/rest/v1/anbalakay_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id),{headers:{apikey:apiKey,Authorization:'Bearer '+token}});
     if(!roles.ok || !(await roles.json()).length) return res.status(403).json({error:'admin_required'});
     const reference='ANBA-TEST-'+crypto.randomUUID();
-    const provider=await fetch('https://api.tranzak.co/api/gateway/v1/payments',{method:'POST',headers:{'X-Api-Key':key,'Content-Type':'application/json'},body:JSON.stringify({amount:500,currency:'HTG',payment_method:'moncash',customer_name:'Test Anbalakay',reference})});
+    const failure=req.body?.scenario==='failure';
+    const provider=await fetch('https://api.tranzak.co/api/gateway/v1/payments',{method:'POST',headers:{'X-Api-Key':key,'Content-Type':'application/json'},body:JSON.stringify({amount:failure?1:500,currency:'HTG',payment_method:'moncash',customer_name:'Test Anbalakay',reference})});
     const data=await provider.json();
-    if(!provider.ok) return res.status(502).json({error:'sandbox_provider_error'});
+    if(!provider.ok) {
+      if(failure && provider.status===400 && data.error==='payment_processing_failed') return res.status(200).json({test_mode:true,status:'expected_failure'});
+      return res.status(502).json({error:'sandbox_provider_error'});
+    }
+    if(failure) return res.status(502).json({error:'sandbox_expected_failure_missing'});
     if(data.test_mode!==true || !data.transaction_id) return res.status(502).json({error:'sandbox_confirmation_missing'});
     const id=String(data.transaction_id);
     if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)) return res.status(502).json({error:'sandbox_invalid_reference'});
