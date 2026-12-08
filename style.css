@@ -7,3 +7,11 @@
 @media(max-width:650px){header{gap:8px}header .logo{min-width:0}header .admin-link{white-space:nowrap}.strip{white-space:normal;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:visible}.strip span{line-height:1.4}.zone-tags span{white-space:normal}.hero-actions{flex-wrap:wrap}.product-art video,.product-art img{max-width:100%}}
 
 @media(max-width:380px){header{height:auto;min-height:56px;flex-wrap:wrap;padding:10px 20px}header .logo{flex-basis:100%}header .admin-link{margin-left:0!important}header .bag{margin-left:auto}}
+
+/* The quote action stays readable beside longer product names on mobile. */
+.cart-item{gap:12px}
+.cart-item>span{min-width:0;overflow-wrap:anywhere}
+.cart-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 10px}
+.cart-actions button{cursor:pointer;padding:7px 4px}
+.cart-actions .cart-quote{padding:7px 10px;border:1px solid currentColor;border-radius:7px}
+@media(max-width:420px){.cart-item{align-items:flex-start;flex-direction:column}.cart-actions{justify-content:flex-start}}
