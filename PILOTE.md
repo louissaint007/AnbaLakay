@@ -13,7 +13,7 @@
 
 1. Dans **Gestion**, consulter la demande et transmettre un devis confirmé par le partenaire.
 2. Côté client, accepter le devis. Dans **Gestion**, vérifier la commande, l’attribuer à l’imprimerie et préciser le point de retrait ou l’adresse de remise.
-3. Côté partenaire, confirmer que la commande est visible. Suivre **En préparation → Prêt → Remis** dans **Gestion**.
+3. Côté partenaire, confirmer que la commande est visible. L’imprimerie consulte le statut, mais seule l’administration le met à jour. Dans **Gestion**, suivre **En préparation → Prêt → Remis** à partir des confirmations du partenaire.
 4. Le paiement en ligne reste en **mode test**. Si le client paie directement au partenaire, noter le montant réellement reçu, le reçu et la part AnbaLakay dans un registre privé. Ne pas assimiler la simulation ou le statut « Remis » à un règlement reçu.
 5. À l’issue des trois commandes, vérifier le respect des délais, les remises effectives et la marge réelle avant d’ajouter un second service.
 
@@ -21,6 +21,8 @@
 
 Exécuter `node test-transactions.cjs`, `node test-checkout-sandbox.cjs` et `node test-reconcile-sandbox.cjs`. Ces suites remplacent les appels réseau par des réponses fictives.
 
-Avec Playwright et Chromium installés, lancer `node tests/quote-browser.cjs` (ou définir `CHROMIUM_PATH` pour une installation existante). Le test utilise une fenêtre de 390 px et intercepte le backend comme le module de connexion. Rien n’est envoyé à la production.
+Avec Playwright et Chromium installés, lancer `node tests/quote-browser.cjs` (ou définir `CHROMIUM_PATH` pour une installation existante). Pour le parcours client, gestion et partenaire, lancer aussi `node tests/fulfillment-browser.cjs`. Les tests utilisent des fenêtres de 390 px et interceptent les appels de données ainsi que le module de connexion. Rien n’est envoyé à la production.
 
-Restent à vérifier en environnement de test configuré : authentification par e-mail, parcours des trois rôles avec comptes séparés et confirmation du fournisseur de paiement avant le moindre encaissement en ligne.
+Avec `@electric-sql/pglite` installé, exécuter aussi `node tests/fulfillment-db.cjs`. Le test applique les scripts de commande sur un PostgreSQL en mémoire et vérifie les droits et transitions avec des identités fictives.
+
+Restent à vérifier sur un environnement Supabase de test configuré : authentification par e-mail et chaîne complète avec des comptes séparés branchés au vrai backend. La confirmation du fournisseur reste nécessaire avant le moindre encaissement en ligne.
