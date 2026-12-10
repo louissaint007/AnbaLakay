@@ -16,3 +16,32 @@
 .service-empty{grid-column:1/-1;border-radius:20px;background:#f5f5f7;padding:32px;color:#1d1d1f}
 .service-empty strong{font-size:16px}.service-empty p{margin:8px 0 0;color:#6e6e73;font-size:14px;line-height:1.5}
 @media(max-width:650px){.hero-art{min-height:0;aspect-ratio:4/3;background-size:cover}.hero-guide{right:16px;bottom:16px;font-size:12px;padding:11px 14px}.collections{padding-top:55px}}
+
+/* Micro-interactions : mouvements courts, sans masquer le contenu. */
+:root{--motion-ease:cubic-bezier(.2,.75,.25,1)}
+header .logo,.admin-link,.bag,.button,.hero-guide,.filters button,.product,.product-art .plus,.close,.collection-foot a,.zone-tags span{transition:transform .24s var(--motion-ease),background-color .24s ease,color .24s ease,box-shadow .24s ease,border-color .24s ease}
+.product-art svg,.product-art img,.product-art video{transition:transform .45s var(--motion-ease),filter .45s ease}
+@media(hover:hover) and (pointer:fine){
+ header .logo:hover{transform:translateY(-2px)}
+ nav a:hover,.admin-link:hover,.collection-foot a:hover{color:#0071e3}
+ .bag:hover{transform:translateY(-2px);box-shadow:0 7px 16px #0002}
+ .button:hover,.hero-guide:hover{transform:translateY(-3px);box-shadow:0 9px 20px #0066cc22}
+ .filters button:not(.active):hover{background:#e8edf4;transform:translateY(-2px)}
+ .filters button.active:hover{background:#343438}
+ .product:hover{transform:translateY(-6px);box-shadow:0 16px 32px #00000012}
+ .product:hover .product-art svg,.product:hover .product-art img,.product:hover .product-art video{transform:scale(1.045);filter:drop-shadow(0 18px 18px #0000001c)}
+ .product-art .plus:hover{transform:scale(1.1);background:#0066cc}
+ .close:hover{transform:rotate(90deg);color:#1d1d1f}
+ .zone-tags span:hover{transform:translateY(-2px);background:#e9edf3}
+}
+.button:active,.hero-guide:active,.bag:active,.filters button:active,.product-art .plus:active,.close:active{transform:scale(.96);transition-duration:.09s}
+.filters button.active{box-shadow:0 4px 12px #00000012}
+.products .product,.products .service-empty{animation:catalog-appear .36s var(--motion-ease) both}
+.products .product:nth-child(2){animation-delay:.025s}.products .product:nth-child(3){animation-delay:.05s}.products .product:nth-child(4){animation-delay:.075s}.products .product:nth-child(5){animation-delay:.1s}
+dialog[open]{animation:dialog-appear .28s var(--motion-ease) both}
+dialog[open]::backdrop{animation:backdrop-appear .24s ease both}
+@keyframes catalog-appear{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dialog-appear{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes backdrop-appear{from{background:#0000}to{background:#0008}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
