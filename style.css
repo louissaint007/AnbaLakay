@@ -7,3 +7,12 @@
 @media(max-width:650px){header{gap:8px}header .logo{min-width:0}header .admin-link{white-space:nowrap}.strip{white-space:normal;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:visible}.strip span{line-height:1.4}.zone-tags span{white-space:normal}.hero-actions{flex-wrap:wrap}.product-art video,.product-art img{max-width:100%}}
 
 @media(max-width:380px){header{height:auto;min-height:56px;flex-wrap:wrap;padding:10px 20px}header .logo{flex-basis:100%}header .admin-link{margin-left:0!important}header .bag{margin-left:auto}}
+
+/* Accueil : image conservée et accès discret au fonctionnement. */
+.hero-art{width:100%;min-height:clamp(310px,48vw,600px);background-position:center 54%;background-size:cover}
+.hero-guide{position:absolute;right:clamp(20px,5vw,70px);bottom:clamp(20px,4vw,48px);z-index:4;display:inline-flex;align-items:center;gap:14px;padding:12px 17px;background:rgba(255,255,255,.94);border:1px solid rgba(29,29,31,.08);border-radius:999px;color:#1d1d1f;font-size:13px;font-weight:600;box-shadow:0 6px 24px #00000012}
+.hero-guide span{font-size:22px;line-height:.7;color:#06c}
+.hero-guide:hover{background:#fff;color:#0066cc}
+.service-empty{grid-column:1/-1;border-radius:20px;background:#f5f5f7;padding:32px;color:#1d1d1f}
+.service-empty strong{font-size:16px}.service-empty p{margin:8px 0 0;color:#6e6e73;font-size:14px;line-height:1.5}
+@media(max-width:650px){.hero-art{min-height:0;aspect-ratio:4/3;background-size:cover}.hero-guide{right:16px;bottom:16px;font-size:12px;padding:11px 14px}.collections{padding-top:55px}}
