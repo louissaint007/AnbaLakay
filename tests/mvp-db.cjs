@@ -3,6 +3,7 @@ const {PGlite}=require('@electric-sql/pglite');
 const fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict');
 const A='11111111-1111-4111-8111-111111111111',C='22222222-2222-4222-8222-222222222222';
 const P='33333333-3333-4333-8333-333333333333',P2='44444444-4444-4444-8444-444444444444';
+const PRINT_USER='55555555-5555-4555-8555-555555555555',OTHER_PRINT_USER='66666666-6666-4666-8666-666666666666';
 const PRODUCT='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',FOOD='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const Q='cccccccc-cccc-4ccc-8ccc-cccccccccccc',PICKUP='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const db=new PGlite();
@@ -25,15 +26,16 @@ const fn=async(name,...params)=>(await rows('select public.'+name+'('+params.map
    grant select on public.anbalakay_admins to authenticated;
    create policy admins_read_self on public.anbalakay_admins for select to authenticated using(user_id=auth.uid());
   `);
-  for(const name of ['catalog','gestion','demandes','partenaires-medias','commandes','affectation','livraisons','prix-offres','refus-offres','secteurs','visuels-devis','tarifs-livraison','paiements-test','paiement-client-sandbox','secteurs-mvp','commandes-mvp'])
+  for(const name of ['catalog','gestion','demandes','partenaires-medias','commandes','affectation','livraisons','prix-offres','refus-offres','secteurs','visuels-devis','tarifs-livraison','paiements-test','paiement-client-sandbox','secteurs-mvp','commandes-mvp','retrait-pilote'])
    try{await db.exec(await fs.readFile(path.join(__dirname,'..','supabase-'+name+'.sql'),'utf8'))}catch(error){throw Error(name+': '+error.message)}
   await db.exec(`
-   insert into auth.users(id) values ('${A}'),('${C}');
+   insert into auth.users(id) values ('${A}'),('${C}'),('${PRINT_USER}'),('${OTHER_PRINT_USER}');
    insert into public.anbalakay_admins values ('${A}');
    insert into public.anbalakay_partners(id,name,zone,active) values ('${P}','Atelier test','Pétion-Ville',true),('${P2}','Atelier bis','Delmas',true);
    insert into public.anbalakay_products(id,name,category,artwork,price_htg,is_published,is_example,service_type,media_path,partner_id) values
    ('${PRODUCT}','Tasse test','À offrir','mug',600,true,false,'impression',null,'${P}'),
    ('${FOOD}','Plat désactivé','À offrir','mug',500,true,false,'nourriture','unused/image.png','${P}');
+   insert into public.anbalakay_partner_members(user_id,partner_id) values ('${PRINT_USER}','${P}'),('${OTHER_PRINT_USER}','${P2}');
   `);
   await role('anon');
   assert.deepEqual(await rows('select slug from public.anbalakay_services'),[{slug:'impression'}]);
@@ -74,6 +76,33 @@ const fn=async(name,...params)=>(await rows('select public.'+name+'('+params.map
   assert.equal(await fn('anbalakay_accept_quote_v2',Q,rev),true);
   assert.equal(await fn('anbalakay_accept_quote_v2',Q,rev),false);
   assert.equal(await fn('anbalakay_accept_quote_v2',PICKUP,pickRev),true);
+  const [pickup]=await rows("select id from public.anbalakay_orders where quote_id=$1",[PICKUP]);
+  await assert.rejects(rows('update public.anbalakay_orders set pickup_address=$1 where id=$2',['Adresse non autorisée',pickup.id]),/permission denied/);
+  assert.equal(await fn('anbalakay_save_pickup',pickup.id,'Adresse non autorisée'),false);
+  await role('authenticated',A);
+  assert.equal(await fn('anbalakay_save_pickup',pickup.id,'   '),false);
+  assert.equal(await fn('anbalakay_order_status',pickup.id,'remis'),false);
+  assert.equal(await fn('anbalakay_save_pickup',pickup.id,'Un ancien point de retrait'),true);
+  assert.equal(await fn('anbalakay_assign_order',pickup.id,P2),true);
+  assert.equal((await rows('select pickup_address from public.anbalakay_orders where id=$1',[pickup.id]))[0].pickup_address,null);
+  assert.equal(await fn('anbalakay_assign_order',pickup.id,P),true);
+  await role('authenticated',PRINT_USER);
+  assert.ok((await rows('select id from public.anbalakay_partner_orders()')).some(x=>x.id===pickup.id));
+  assert.equal(await fn('anbalakay_order_status',pickup.id,'en_preparation'),false);
+  await role('authenticated',OTHER_PRINT_USER);
+  assert.deepEqual(await rows('select id from public.anbalakay_partner_orders()'),[]);
+  assert.deepEqual(await rows('select pickup_address from public.anbalakay_orders where id=$1',[pickup.id]),[]);
+  await role('authenticated',A);
+  assert.equal(await fn('anbalakay_order_status',pickup.id,'en_preparation'),true);
+  assert.equal(await fn('anbalakay_order_status',pickup.id,'pret'),false);
+  assert.equal(await fn('anbalakay_save_pickup',pickup.id,' Atelier test, Lalue '),true);
+  assert.equal(await fn('anbalakay_order_status',pickup.id,'pret'),true);
+  assert.equal(await fn('anbalakay_order_status',pickup.id,'remis'),true);
+  assert.equal(await fn('anbalakay_order_status',pickup.id,'pret'),false);
+  assert.equal(await fn('anbalakay_save_pickup',pickup.id,'Adresse après remise'),false);
+  await role('authenticated',C);
+  assert.deepEqual(await rows('select pickup_address,status,payment_status from public.anbalakay_orders where id=$1',[pickup.id]),
+    [{pickup_address:'Atelier test, Lalue',status:'remis',payment_status:'non_paye'}]);
   const [order]=await rows('select id,accepted_delivery_amount_minor,amount_htg,payment_status from public.anbalakay_orders where quote_id=$1',[Q]);
   assert.equal(Number(order.accepted_delivery_amount_minor),7000);assert.equal(Number(order.amount_htg),770);assert.equal(order.payment_status,'non_paye');
   await assert.rejects(fn('anbalakay_queue_dispatch',order.id),/permission denied/);
@@ -83,7 +112,6 @@ const fn=async(name,...params)=>(await rows('select public.'+name+'('+params.map
   await role('service_role');
   assert.equal(await fn('anbalakay_queue_dispatch',order.id),false);
   await db.exec('reset role');
-  const [pickup]=await rows("select id from public.anbalakay_orders where quote_id=$1",[PICKUP]);
   await rows("update public.anbalakay_orders set payment_status='paye',status='pret' where id in ($1,$2)",[order.id,pickup.id]);
   await role('service_role');
   assert.equal(await fn('anbalakay_queue_dispatch',pickup.id),false);
@@ -94,6 +122,6 @@ const fn=async(name,...params)=>(await rows('select public.'+name+'('+params.map
   assert.deepEqual(events[0].payload,{
    schema_version:1,source_app:'anbalakay',source_order_id:order.id,event_type:'delivery.requested',fulfilment:'platform_standard',currency:'HTG',delivery_amount_minor:7000,pickup_zone:'Pétion-Ville',destination_zone:'Lalue',quote_revision:rev
   });
-  console.log('PASS: app schema, sectors/admin RLS, no route, supplier change/repricing, immutable totals, service-only paid-ready dispatch and idempotency');
+  console.log('PASS: app schema, sectors/admin RLS, no route, supplier change/repricing, immutable totals, service-only paid-ready dispatch, idempotency and pickup address/state/access');
  }finally{await db.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
