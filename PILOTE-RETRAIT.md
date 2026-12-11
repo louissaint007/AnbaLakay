@@ -1,6 +1,6 @@
 # AnbaLakay : essai de retrait, sans paiement
 Cette branche part de la prévisualisation isolée. Ne pas la fusionner vers la production.
-Appliquer `supabase-retrait-pilote.sql` **uniquement** à la base de test déjà initialisée, puis ouvrir l’aperçu relié à cette base. Le parcours ci-dessous ne nécessite pas Tranzak ni Google.
+Appliquer `supabase-retrait-pilote.sql` **uniquement** à la base de test déjà initialisée, puis ouvrir l’aperçu. Si aucune URL ni clé publique ne sont configurées dans Vercel, le navigateur du Preview utilise uniquement le projet AnbaLakay Sandbox. Rien n’est activé en Production. Le retrait ne nécessite ni Tranzak ni Google ; les routes de paiement restent bloquées sans leur configuration serveur de test.
 
 ## Essai à faire avec trois comptes de test
 1. **Gestion :** associer un compte Entreprise actif, publier un article d’impression fictif, puis garder l’article et l’imprimerie sous la main.
