@@ -1,7 +1,8 @@
+process.env.ANBALAKAY_LOCAL_SANDBOX='1';process.env.ANBALAKAY_SANDBOX_DB_SERVICE_ROLE_KEY='fixture_server_only';
 const assert=require('node:assert/strict');
 const handler=require('./api/checkout-sandbox');
 const order='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-process.env.SUPABASE_URL='https://pyehdtxtzsfapsgxurkn.supabase.co';process.env.SUPABASE_PUBLISHABLE_KEY='public_test';process.env.SUPABASE_SERVICE_ROLE_KEY='local_secret';process.env.TRANZAK_TEST_KEY='tk_test_local';
+process.env.ANBALAKAY_SANDBOX_DB_URL='https://abcdefghijklmnopqrst.supabase.co';process.env.ANBALAKAY_SANDBOX_DB_PUBLISHABLE_KEY='sb_publishable_fixture';process.env.ANBALAKAY_SANDBOX_DB_SERVICE_ROLE_KEY='local_secret';process.env.ANBALAKAY_TRANZAK_TEST_KEY='tk_test_local';
 const reply=(status,data)=>({ok:status>=200&&status<300,status,json:async()=>data});
 function response(){return {setHeader(){},status(n){this.code=n;return this},json(v){this.body=v;return this}}}
 async function test(kind){let reference,updates=[];global.fetch=async(url,opts={})=>{
@@ -21,4 +22,4 @@ async function test(kind){let reference,updates=[];global.fetch=async(url,opts={
  if(kind==='bad_amount')assert.equal(updates.at(-1).status,'processing');
  console.log(kind+': '+out.code);
 }
-(async()=>{for(const t of ['success','other','duplicate','provider_failure','bad_amount'])await test(t);delete process.env.SUPABASE_SERVICE_ROLE_KEY;const out=response();await handler({method:'POST',headers:{authorization:'Bearer token'},body:{order_id:order}},out);assert.equal(out.code,503);console.log('missing server key: 503')})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{for(const t of ['success','other','duplicate','provider_failure','bad_amount'])await test(t);delete process.env.ANBALAKAY_SANDBOX_DB_SERVICE_ROLE_KEY;const out=response();await handler({method:'POST',headers:{authorization:'Bearer token'},body:{order_id:order}},out);assert.equal(out.code,503);console.log('missing server key: 503')})().catch(e=>{console.error(e);process.exit(1)});

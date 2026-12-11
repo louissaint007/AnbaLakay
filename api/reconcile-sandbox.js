@@ -1,5 +1,5 @@
+const { getSandboxConfig } = require('../sandbox-config.cjs');
 // Vérification d'une tentative sandbox existante, sans créer de second paiement.
-const PROJECT='https://pyehdtxtzsfapsgxurkn.supabase.co';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 module.exports=async function(req,res){
  res.setHeader('Cache-Control','no-store');
@@ -7,8 +7,8 @@ module.exports=async function(req,res){
  const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,''),id=String(req.body?.order_id||'');
  if(!token)return res.status(401).json({error:'authentication_required'});
  if(!UUID.test(id))return res.status(400).json({error:'invalid_order'});
- const url=process.env.SUPABASE_URL,anon=process.env.SUPABASE_PUBLISHABLE_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY,key=process.env.TRANZAK_TEST_KEY||'';
- if(url!==PROJECT||!anon||!service||!key.startsWith('tk_test_'))return res.status(503).json({error:'sandbox_checkout_not_configured'});
+ const {url,anon,service,key,ready}=getSandboxConfig();
+ if(!ready)return res.status(503).json({error:'sandbox_checkout_not_configured'});
  const uh={apikey:anon,Authorization:'Bearer '+token},sh={apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'};
  const fs=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout(12000)});
  try{

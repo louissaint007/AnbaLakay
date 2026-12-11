@@ -1,2 +1,2 @@
-// Activation uniquement après configuration OAuth et essai sur un environnement de test.
-globalThis.ANBALAKAY_GOOGLE_OAUTH_ENABLED = false;
+// Google is off unless explicitly enabled on the isolated preview.
+globalThis.ANBALAKAY_GOOGLE_OAUTH_ENABLED = globalThis.ANBALAKAY_STAGING_GOOGLE === true;

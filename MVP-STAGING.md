@@ -28,3 +28,13 @@ Clé `source_app/source_order_id/event_type`, mode `platform_standard`, montant 
 - `node tests/mvp-browser.cjs` avec Playwright/Chromium, et `CHROMIUM_PATH` si nécessaire : interface testée sans backend réel.
 
 Manquent avant mise en ligne : secrets/configuration Google et validation réelle des trois rôles ; partenaire réel, offre publiée et trajet confirmé ; fournisseur de paiement réellement opérationnel et mécanisme de rapprochement vérifié ; adaptateur de livraison et validation du cycle d’annulation.
+
+## Prévisualisation Tranzak dédiée
+
+Cette branche est **réservée au staging** : ne pas fusionner ni déployer en Production. Créer un projet Supabase de test distinct avec les migrations du guide. Les routes refusent le projet de production et le contexte Vercel Production avant toute requête externe. Sans configuration, le navigateur pointe vers un domaine non opérationnel et ne peut pas contacter la base réelle.
+
+Dans les variables **Preview uniquement** de ce projet : `ANBALAKAY_SANDBOX_DB_URL`, `ANBALAKAY_SANDBOX_DB_PUBLISHABLE_KEY` (clé publique), `ANBALAKAY_SANDBOX_DB_SERVICE_ROLE_KEY` (JWT serveur de la base de test), `ANBALAKAY_TRANZAK_TEST_KEY` (clé test du site marchand **Anbalakay — Test**, jamais une clé d’un autre site), `ANBALAKAY_TRANZAK_TEST_WEBHOOK_SECRET` si une réception signée de test est voulue, et `ANBALAKAY_SANDBOX_GOOGLE=1` uniquement après configuration Google de test. Garder les secrets dans le gestionnaire de Vercel ; le point de configuration navigateur ne retourne que l’URL et la clé publique. L’environnement local de test nécessite `ANBALAKAY_LOCAL_SANDBOX=1` et n’est pas autorisé si Vercel annonce Production.
+
+Ne modifier ni le webhook ni la clé du site marchand existant s’ils servent déjà un autre environnement. Le flux sandbox par interrogation serveur et rapprochement peut être testé sans webhook. Le webhook existant n’accuse que réception signée ; il ne marque jamais une commande payée et n’expédie rien.
+
+Tests : `node test-sandbox-isolation.cjs` puis les trois suites existantes. Avant ouverture de l’aperçu à un testeur : vérifier le JS de configuration sur l’URL Preview, l’origine Supabase de test, l’erreur volontaire pour un utilisateur non autorisé, puis un devis et une tentative MonCash de test avec comptes fictifs. Aucun montant n’est réellement prélevé avec une clé test.
