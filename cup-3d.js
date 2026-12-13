@@ -75,7 +75,7 @@
  window.createAnbaCup3D=function(canvas,readState,onUnavailable){
   const gl=canvas.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true});
   if(!gl)return null;
-  let yaw=.12,pitch=.24,zoom=1,raf=0,dirty=true,pointer=null,available=true;
+  let yaw=.12,pitch=.24,zoom=1,raf=0,dirty=true,available=true;
   const tex=document.createElement('canvas'),ctx=tex.getContext('2d');
   try{
    const pr=makeProgram(gl),vertices=mesh(),b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
@@ -102,19 +102,37 @@
    const schedule=()=>{if(!raf&&available)raf=requestAnimationFrame(view)};
    const rotate=(dx,dy)=>{yaw=(yaw+dx)%TAU; pitch=clamp(pitch+dy,-.85,.90);schedule()};
    const changeZoom=f=>{zoom=clamp(zoom*f,.65,1.38);schedule()};
+   const pointers=new Map();
+   let gesture=null;
+   const measure=()=>{
+    const [first,second]=pointers.values();
+    if(!first)return null;
+    if(!second)return {x:first.x,y:first.y,distance:0};
+    return {x:(first.x+second.x)/2,y:(first.y+second.y)/2,
+     distance:Math.max(1,Math.hypot(first.x-second.x,first.y-second.y))};
+   };
+   const resetGesture=()=>{
+    gesture=measure();
+    canvas.classList.toggle('orbit-dragging',pointers.size>0);
+   };
    canvas.addEventListener('pointerdown',e=>{
-    if(pointer||(e.pointerType==='mouse'&&e.button!==0))return;
-    pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
-    canvas.setPointerCapture(e.pointerId);canvas.classList.add('orbit-dragging');
-    canvas.focus({preventScroll:true});
+    if(pointers.has(e.pointerId)||pointers.size>=2||(e.pointerType!=='touch'&&e.button!==0))return;
+    if(pointers.size&&(e.pointerType!=='touch'||Array.from(pointers.values()).some(p=>p.kind!=='touch')))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,kind:e.pointerType});
+    canvas.setPointerCapture(e.pointerId);
+    if(pointers.size===1)canvas.focus({preventScroll:true});
+    resetGesture();
    });
    canvas.addEventListener('pointermove',e=>{
-    if(pointer?.id!==e.pointerId)return;
-    rotate((e.clientX-pointer.x)*.012,(e.clientY-pointer.y)*.010);
-    pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+    const p=pointers.get(e.pointerId);if(!p||!gesture)return;
+    p.x=e.clientX;p.y=e.clientY;
+    const next=measure(),dx=next.x-gesture.x,dy=next.y-gesture.y;
+    if(dx||dy)rotate(dx*.012,dy*.010);
+    if(gesture.distance&&next.distance!==gesture.distance)changeZoom(next.distance/gesture.distance);
+    gesture=next;
    });
    for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
-    if(pointer?.id===e.pointerId){pointer=null;canvas.classList.remove('orbit-dragging')}
+    if(pointers.delete(e.pointerId))resetGesture();
    });
    canvas.addEventListener('keydown',e=>{
     if(e.key==='ArrowLeft')rotate(-.25,0);else if(e.key==='ArrowRight')rotate(.25,0);
@@ -123,7 +141,14 @@
     else if(e.key==='Home'){yaw=.12;pitch=.24;zoom=1;schedule()}else return;
     e.preventDefault();
    });
-   canvas.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey||!e.deltaY)return;e.preventDefault();changeZoom(e.deltaY>0?.92:1/.92)},{passive:false});
+   canvas.addEventListener('wheel',e=>{
+    if(!available||(e.metaKey&&!e.ctrlKey))return;
+    const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
+    const delta=e.deltaY*unit;if(!Number.isFinite(delta)||!delta)return;
+    // Chromium/Firefox emit trackpad pinch as a control-modified wheel event.
+    e.preventDefault();
+    changeZoom(Math.exp(-clamp(delta,-240,240)*(e.ctrlKey?.009:.0018)));
+   },{passive:false});
    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();available=false;onUnavailable()});
    return {schedule(){dirty=true;schedule()},rotate,reset(){yaw=.12;pitch=.24;zoom=1;schedule()},
     dispose(){available=false;cancelAnimationFrame(raf);gl.deleteTexture(texture);gl.deleteBuffer(b);gl.deleteProgram(pr)}};
