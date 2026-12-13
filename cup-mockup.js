@@ -38,26 +38,42 @@
    const tex=t.getImageData(0,0,tw,th).data;
    const output=new ImageData(new Uint8ClampedArray(base.data),W,H);
    const data=output.data;
-   // Bound to the straight upper wall of the pictured vessel, not the lid, handle or base.
-   const left=204,right=397;
-   const top=variant==='25'?116:94,bottom=variant==='25'?292:317;
-   const center=(left+right)/2,half=(right-left)/2;
-   for(let x=left;x<=right;x++){
-    const cylinder=clamp((x-center)/half,-1,1);
-    const sweep=Math.asin(cylinder)/Math.PI*.50;
-    const uv=(1+(side==='back'?0:.5)+sweep)%1;
-    const sx=clamp(Math.floor(uv*tw),0,tw-1);
-    const arc=7*(1-Math.sqrt(1-cylinder*cylinder));
-    const upper=top-arc,lower=bottom-arc*.70;
-    const edge=clamp(Math.min(x-left+0.25,right-x+0.25)/2,0,1);
-    for(let y=Math.floor(upper);y<=Math.ceil(lower);y++){
-     const v=(y+0.5-upper)/(lower-upper);
-     if(v<0||v>=1)continue;
-     const ty=clamp(Math.floor(v*th),0,th-1);
-     const i=(y*W+x)*4,j=(ty*tw+sx)*4;
-     const alpha=tex[j+3]/255*edge*clamp(Math.min(y+.5-upper,lower-y+.5),0,1);
-     if(alpha===0)continue;
-     for(let c=0;c<3;c++)data[i+c]*=1-alpha*(1-tex[j+c]/255);
+
+   // Inverse cylindrical projection over the pictured upper wall. The lid and handle stay photographic.
+   const top=variant==='25'?119:97,bottom=variant==='25'?288:311;
+   const center=W/2;
+   const half=98;
+   const view=side==='back'?0:.5;
+   for(let y=top-8;y<=bottom+1;y++){
+    const taper=clamp((y-top)/(bottom-top),0,1)*3;
+    const radius=half-taper;
+    for(let x=Math.ceil(center-radius-1);x<=Math.floor(center+radius+1);x++){
+     const X=(x+.5-center)/radius;
+     const cutoff=clamp(radius-Math.abs(x+.5-center)+.25,0,1);
+     if(!cutoff)continue;
+     const edge=clamp(X,-1,1),depth=Math.sqrt(1-edge*edge);
+     const arc=9*(1-depth),upper=top-arc,lower=bottom-arc*.83;
+     const yy=y+.5,v=(yy-upper)/(lower-upper);
+     const boundary=clamp(Math.min(yy-upper,lower-yy)+.45,0,1)*cutoff;
+     if(!boundary)continue;
+     const u=(1+view+Math.asin(edge)/(2*Math.PI))%1;
+     const srcX=u*tw-.5,srcY=clamp(v*th-.5,0,th-1);
+     const x0=Math.floor(srcX),y0=Math.floor(srcY),dx=srcX-x0,dy=srcY-y0;
+     const x1=(x0+1+tw)%tw,xa=(x0+tw)%tw,y1=Math.min(th-1,y0+1);
+     const indices=[(y0*tw+xa)*4,(y0*tw+x1)*4,(y1*tw+xa)*4,(y1*tw+x1)*4];
+     const weights=[(1-dx)*(1-dy),dx*(1-dy),(1-dx)*dy,dx*dy];
+     let coverage=0,rr=0,gg=0,bb=0;
+     for(let j=0;j<4;j++){
+      const k=indices[j],w=weights[j]*tex[k+3]/255;
+      coverage+=w;rr+=w*tex[k];gg+=w*tex[k+1];bb+=w*tex[k+2];
+     }
+     if(!coverage)continue;
+     const alpha=coverage*boundary,i=(y*W+x)*4;
+     const specular=.075*Math.exp(-Math.pow((edge+.34)/.19,2));
+     for(let c=0;c<3;c++){
+      const ink=[rr,gg,bb][c]/(coverage*255),lit=data[i+c]*(ink+(1-ink)*specular);
+      data[i+c]=data[i+c]*(1-alpha)+lit*alpha;
+     }
     }
    }
    out.putImageData(output,0,0);

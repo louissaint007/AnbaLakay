@@ -10,9 +10,12 @@
  function draw(ctx,width,height,layers,id='free'){
   const {slots}=layout(id);
   if(!slots.length){
-   for(const {img,x,y,size} of layers){
+   for(const {img,x,y,size,angle,flipped} of layers){
     const w=width*size/100,h=w*img.naturalHeight/img.naturalWidth;
-    ctx.drawImage(img,width*x/100-w/2,height*y/100-h/2,w,h);
+    ctx.save();ctx.translate(width*x/100,height*y/100);
+    if(angle)ctx.rotate(angle*Math.PI/180);
+    if(flipped)ctx.scale(-1,1);
+    ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();
    }
    return;
   }
