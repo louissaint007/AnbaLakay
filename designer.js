@@ -200,7 +200,7 @@
     await window.anbaArtwork.put(id,png);
     if(disposed||!dialog.open||rev!==revision||chosenVariant!==variant){await window.anbaArtwork.remove(id).catch(()=>{});return}}
     dialog.close();
-    window.addCustomizedItem({id:item.id||null,name:item.name+(isCup?' · '+dimensions.label:''),quantity:String(quantity),zone:area,idea:[(isCup?dimensions.label:'')+(pose?(isCup?' · ':'')+'Gabarit de prévisualisation '+dimensions.width+' × '+dimensions.height+' px, à confirmer par l’imprimeur.':''),notes].filter(Boolean).join(' ').slice(0,2000),fulfilment,example:item.example!==false,artworkId:id,unitPrice:item.price});
+    window.addCustomizedItem({id:item.id||null,thumbType:item.type,name:item.name+(isCup?' · '+dimensions.label:''),quantity:String(quantity),zone:area,idea:[(isCup?dimensions.label:'')+(pose?(isCup?' · ':'')+'Gabarit de prévisualisation '+dimensions.width+' × '+dimensions.height+' px, à confirmer par l’imprimeur.':''),notes].filter(Boolean).join(' ').slice(0,2000),fulfilment,example:item.example!==false,artworkId:id,unitPrice:item.price});
    }catch{if(!disposed)say('Impossible de conserver le visuel sur cet appareil. Réessayez.')}finally{add.disabled=false}
   };
   format();refresh();dialog.showModal();
