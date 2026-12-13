@@ -14,7 +14,7 @@ try{
  assert.equal((await apply('completed',724))[0].applied,false);assert.equal((await apply('pending'))[0].applied,true);assert.equal((await apply('completed',725,'17843268616380'))[0].applied,false);
  assert.equal((await apply('completed'))[0].applied,true);assert.equal((await apply('failed'))[0].applied,true);assert.equal((await q("select payment_status from public.anbalakay_orders"))[0].payment_status,'non_paye');assert.equal((await q("select state from public.anbalakay_wallet_stage_attempts"))[0].state,'completed');
  assert.equal((await reserve(owner)).length,1);
- console.log('PASS registre Postgres : droits, exclusivit�, montant, confirmation et notifications r�p�t�es');
+ console.log('PASS registre Postgres : droits, exclusivité, montant, confirmation et notifications répétées');
 }finally{await d.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
 })();
