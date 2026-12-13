@@ -31,7 +31,6 @@
 .designer-views button:focus-visible,.designer-sides button:focus-visible,.designer-back-to-flat:focus-visible{outline:3px solid #0071e3;outline-offset:2px}
 @media(max-width:700px){.designer-mockup-frame{max-width:220px}}
 
-.designer-collage-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}.designer-collage-choices button{display:grid;justify-items:center;gap:7px;min-height:56px;padding:8px 4px;border:1px solid #d2d2d7;border-radius:10px;background:#fff;color:#1d1d1f;font:inherit;font-size:11px;cursor:pointer}.designer-collage-choices button[aria-pressed=true]{border-color:#0071e3;background:#edf5ff;color:#004b96}.designer-collage-choices button:focus-visible{outline:3px solid #0071e3;outline-offset:2px}.designer-collage-icon{position:relative;width:min(100%,42px);height:24px}.designer-collage-icon i{position:absolute;display:block;background:#8aa8cb;border-radius:2px}.designer-collage-icon .free{width:69%;height:72%;left:16%;top:14%;transform:rotate(-12deg)}.designer-collage-slot{position:absolute;overflow:hidden;display:grid;place-items:center}.designer-print-zone .designer-collage-slot img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center;transform:none;cursor:default}.designer-collage-slot.is-empty{border:1px dashed #62748b;color:#485a72;background:#eef4fa88;font-size:12px}.designer-print-zone.is-collage{touch-action:auto}
 
 .designer-preview-kind,.designer-orbit-buttons{display:flex;flex-wrap:wrap;gap:6px}
 .designer-preview-kind{margin-bottom:10px}
@@ -61,3 +60,5 @@
 
 .designer-template-frame .designer-print-zone.has-artwork{overflow:visible}
 .designer-art-clip{position:absolute;inset:0;overflow:hidden}
+
+.designer-print-zone.has-artwork{cursor:grab}.designer-print-zone.dragging{cursor:grabbing}.designer-model-pvc .designer-template-frame{background:#fff;box-shadow:3px 4px 0 #bcc0c4,7px 10px 18px #0002;border-radius:0;outline:1px solid #73787b}.designer-filename{overflow-wrap:anywhere;margin:10px 0}.designer-plain-preview{display:block;width:min(100%,320px);height:auto;margin:auto}.designer-plain-preview+button{margin-top:12px}

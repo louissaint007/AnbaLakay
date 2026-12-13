@@ -1,192 +1,17 @@
-/* Exact pixel dimensions from Printful’s Travel Mug with a Handle templates (product 663). */
+/* Un visuel par article. Les gabarits sont indicatifs pour les imprimeries locales. */
 (function(){
  const dialog=document.querySelector('#designer-dialog'),root=document.querySelector('#designer-content');
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const maxImages=5,maxSize=5*1024*1024;
- const templates={
-  '25':{width:2700,height:1140,guides:[586,1350,2120]},
-  '40':{width:3213,height:1571,guides:[674,1606,2537]}
+ const formats={
+  '25':{width:2700,height:1140,label:'25 oz'},
+  '40':{width:3213,height:1571,label:'40 oz'},
+  mug:{width:2400,height:1050,label:'Tasse'},
+  frame:{width:3000,height:4000,label:'Tableau PVC'}
  };
- let layers=[],selected=0,product=null,variant='40',mockup=null,collageLayout='free';
- const collage=window.anbaCupCollage;
- function drawArtwork(ctx,width,height,design=layers,layout=collageLayout){collage.draw(ctx,width,height,design,layout)}
- function slotStyle([x,y,w,h]){return 'left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%'}
- function collageButtons(){return Object.entries(collage.layouts).map(([id,model])=>`<button type="button" data-collage-layout="${id}" aria-pressed="${id==='free'}"><span class="designer-collage-icon" aria-hidden="true">${model.slots.length?model.slots.map(slot=>`<i style="${slotStyle(slot)}"></i>`).join(''):'<i class="free"></i>'}</span><span>${model.label}</span></button>`).join('')}
- function setTemplate(value){
-  if(!Object.hasOwn(templates,value))return;
-  variant=value;
-  const config=templates[value];
-  const frame=root.querySelector('.designer-template-frame');
-  frame.style.aspectRatio=config.width+' / '+config.height;
-  const guide=root.querySelector('.designer-guides');
-  guide.replaceChildren(...config.guides.map(x=>{
-   const line=document.createElement('span');line.style.left=(100*x/config.width)+'%';return line;
-  }));
-  root.querySelector('#designer-template-dimensions').textContent=config.width+' × '+config.height+' px';
-  mockup?.schedule();
- }
- function notify(message){root.querySelector('#designer-message').textContent=message}
-
- function place(img,layer){
-  img.style.left=layer.x+'%';img.style.top=layer.y+'%';img.style.width=layer.size+'%';
-  img.style.transform='translate(-50%,-50%) rotate('+(layer.angle||0)+'deg) scaleX('+(layer.flipped?-1:1)+')';
- }
- function paintSelection(zone){
-  zone.querySelectorAll('[data-artwork-layer]').forEach(img=>img.classList.toggle('selected',Number(img.dataset.artworkLayer)===selected));
-  root.querySelectorAll('[data-layer]').forEach((button,index)=>{
-   button.classList.toggle('active',index===selected);button.setAttribute('aria-pressed',String(index===selected));
-  });
-  zone.querySelector('.designer-transform-box')?.remove();
-  const l=layers[selected];if(!l||collageLayout!=='free')return;
-  const box=document.createElement('div');
-  box.className='designer-transform-box';box.setAttribute('aria-hidden','true');
-  place(box,{...l,flipped:false});
-  box.style.aspectRatio=l.img.naturalWidth+'/'+l.img.naturalHeight;
-  for(const part of ['tl','tr','bl','br','rotate']){
-   const h=document.createElement('span');h.dataset.transform=part;
-   box.append(h);
-  }
-  zone.append(box);
- }
- const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
- function bindArtworkControls(zone){
-  const pointers=new Map();
-  let baseline=null,gesture=null,lastTap=null;
-  const current=()=>collageLayout==='free'?layers[selected]:null;
-  const minSize=l=>Math.min(8,55*templates[variant].height/templates[variant].width*l.img.naturalWidth/l.img.naturalHeight);
-  const set=(x,y,size,angle)=>{
-   const l=current();if(!l)return;
-   Object.assign(l,{x:clamp(x,-25,125),y:clamp(y,-25,125),size:clamp(size,minSize(l),190),angle:((angle+540)%360+360)%360-180});
-   const img=zone.querySelector('[data-artwork-layer="'+selected+'"]');if(img)place(img,l);
-   const box=zone.querySelector('.designer-transform-box');if(box)place(box,{...l,flipped:false});
-   mockup?.schedule();
-  };
-  const bounds=()=>{const r=zone.getBoundingClientRect();return {left:r.left+zone.clientLeft,top:r.top+zone.clientTop,width:zone.clientWidth,height:zone.clientHeight}};
-  const frame=()=>{
-   const [p,q]=[...pointers.values()],l=current();if(!p||!l)return null;
-   return {x:l.x,y:l.y,size:l.size,angle:l.angle||0,px:q?(p.x+q.x)/2:p.x,py:q?(p.y+q.y)/2:p.y,d:q?Math.max(1,Math.hypot(p.x-q.x,p.y-q.y)):0};
-  };
-  const selectionAt=(x,y)=>Array.from(new Set(document.elementsFromPoint(x,y).filter(el=>el.hasAttribute('data-artwork-layer')&&zone.contains(el)).map(el=>Number(el.dataset.artworkLayer))));
-  const select=index=>{
-   if(index===selected)return;selected=index;paintSelection(zone);
-   const status=root.querySelector('#designer-layer-status');
-   if(status)status.textContent='Photo '+(index+1)+' sélectionnée.';
-  };
-  zone.addEventListener('pointerdown',e=>{
-   if(!current()||pointers.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;
-   const handle=e.target.dataset.transform||null;
-   if(!pointers.size){
-    const hits=selectionAt(e.clientX,e.clientY);
-    if(!hits.length&&!handle)return;
-    if(!handle&&!hits.includes(selected))select(hits[0]);
-    gesture={kind:handle==='rotate'?'rotate':handle?'size':'move',hits,moved:false,x:e.clientX,y:e.clientY,multi:false};
-    zone.focus({preventScroll:true});
-   }else if(gesture){gesture.multi=true;gesture.kind='move'}
-   e.preventDefault();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-   zone.setPointerCapture(e.pointerId);zone.classList.add('dragging');
-   baseline=frame();
-  });
-  zone.addEventListener('pointermove',e=>{
-   if(!pointers.has(e.pointerId)||!baseline||!gesture)return;
-   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-   const n=frame(),b=bounds();if(!n||!b.width||!b.height)return;
-   const dx=n.px-baseline.px,dy=n.py-baseline.py;
-   if(!gesture.moved&&!gesture.multi&&Math.hypot(dx,dy)<3)return;
-   gesture.moved=true;
-   if(gesture.kind!=='move'&&!n.d){
-    const cx=b.left+b.width*baseline.x/100,cy=b.top+b.height*baseline.y/100;
-    if(gesture.kind==='rotate'){
-     const a=Math.atan2(n.py-cy,n.px-cx)-Math.atan2(baseline.py-cy,baseline.px-cx);
-     const v=baseline.angle+a*180/Math.PI;set(baseline.x,baseline.y,baseline.size,e.shiftKey?Math.round(v/15)*15:v);
-    }else{
-     const fraction=Math.hypot(n.px-cx,n.py-cy)/Math.max(1,Math.hypot(baseline.px-cx,baseline.py-cy));
-     set(baseline.x,baseline.y,baseline.size*fraction,baseline.angle);
-    }
-    return;
-   }
-   if(!baseline.d||!n.d){
-    set(baseline.x+dx*100/b.width,baseline.y+dy*100/b.height,baseline.size,baseline.angle);
-    return;
-   }
-   const size=clamp(baseline.size*n.d/baseline.d,minSize(current()),190),ratio=size/baseline.size;
-   set((n.px-b.left)*100/b.width+(baseline.x-(baseline.px-b.left)*100/b.width)*ratio,
-       (n.py-b.top)*100/b.height+(baseline.y-(baseline.py-b.top)*100/b.height)*ratio,size,baseline.angle);
-  });
-  const finish=e=>{
-   if(!pointers.delete(e.pointerId))return;
-   baseline=frame();zone.classList.toggle('dragging',pointers.size>0);
-   if(pointers.size||!gesture)return;
-   if(e.type==='pointerup'&&!gesture.moved&&!gesture.multi&&gesture.kind==='move'){
-    const tap=performance.now(),{x,y,hits}=gesture;
-    if(hits.length>1&&lastTap&&tap-lastTap.at<1100&&Math.hypot(x-lastTap.x,y-lastTap.y)<12){
-     const idx=hits.indexOf(selected);select(hits[(idx+1)%hits.length]);
-    }
-    lastTap={x,y,at:tap};
-   }else lastTap=null;
-   gesture=null;
-  };
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])zone.addEventListener(type,finish);
-  zone.addEventListener('wheel',e=>{
-   const l=current();if(!l||!e.deltaY||e.metaKey)return;
-   const hits=selectionAt(e.clientX,e.clientY);
-   if(hits.length&&!hits.includes(selected))select(hits[0]);
-   if(!hits.length&&!e.ctrlKey)return;
-   e.preventDefault();
-   const target=current(),b=bounds();if(!b.width||!b.height)return;
-   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?zone.clientHeight:1);
-   const size=clamp(target.size*Math.exp(-clamp(delta,-300,300)*(e.ctrlKey?.016:.003)),minSize(target),190);
-   const ax=(e.clientX-b.left)*100/b.width,ay=(e.clientY-b.top)*100/b.height,ratio=size/target.size;
-   set(ax+(target.x-ax)*ratio,ay+(target.y-ay)*ratio,size,target.angle||0);
-  },{passive:false});
-  zone.addEventListener('keydown',e=>{
-   const l=current();if(!l)return;
-   const step=e.shiftKey?5:1,angle=l.angle||0;
-   switch(e.key){
-    case 'ArrowLeft':set(l.x-step,l.y,l.size,angle);break;
-    case 'ArrowRight':set(l.x+step,l.y,l.size,angle);break;
-    case 'ArrowUp':set(l.x,l.y-step,l.size,angle);break;
-    case 'ArrowDown':set(l.x,l.y+step,l.size,angle);break;
-    case '+':case '=':set(l.x,l.y,l.size*1.12,angle);break;
-    case '-':set(l.x,l.y,l.size/1.12,angle);break;
-    case 'r':case 'R':set(l.x,l.y,l.size,angle+(e.shiftKey?-15:15));break;
-    default:return;
-   }
-   e.preventDefault();
-  });
-  root.querySelector('#designer-center').onclick=()=>{const l=current();if(l)set(50,50,l.size,l.angle||0)};
-  root.querySelector('#designer-flip').onclick=()=>{const l=current();if(l){l.flipped=!l.flipped;render()}};
- }
- function render(){
-  const zone=root.querySelector('.designer-print-zone');zone.innerHTML='';
-  const {slots}=collage.layout(collageLayout);
-  zone.classList.toggle('is-collage',!!slots.length);
-  if(slots.length){
-   slots.forEach((slot,index)=>{
-    const cell=document.createElement('div');cell.className='designer-collage-slot';cell.setAttribute('style',slotStyle(slot));
-    if(layers[index]){
-     const img=document.createElement('img');img.src=layers[index].src;img.alt='';img.draggable=false;cell.append(img);
-    }else{cell.classList.add('is-empty');cell.textContent=index+1;cell.setAttribute('aria-hidden','true')}
-    zone.append(cell);
-   });
-  }else if(layers.length){const clip=document.createElement('div');clip.className='designer-art-clip';layers.forEach((layer,index)=>{const img=document.createElement('img');img.src=layer.src;img.alt='';img.draggable=false;img.dataset.artworkLayer=index;place(img,layer);clip.append(img)});zone.append(clip);}
-  zone.tabIndex=layers.length&&!slots.length?0:-1;zone.classList.toggle('has-artwork',layers.length>0&&!slots.length);
-  const list=root.querySelector('#designer-layers');list.innerHTML=layers.length?layers.map((l,i)=>`<button type="button" class="designer-layer ${i===selected?'active':''}" data-layer="${i}" aria-pressed="${i===selected}"><span>${esc(l.name)}</span><small>Image ${i+1}</small></button>`).join(''):'<p class="designer-hint">Ajoutez jusqu’à 5 images pour commencer.</p>';
-  const controls=root.querySelector('#designer-adjust');controls.hidden=!layers.length;
-  root.querySelector('#designer-free-tools').hidden=!!slots.length;
-  root.querySelectorAll('[data-collage-layout]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.collageLayout===collageLayout)));
-  const status=root.querySelector('#designer-collage-status');
-  status.textContent=slots.length?(Math.min(layers.length,slots.length)+' sur '+slots.length+' cases remplies. '+(layers.length>slots.length?'Les photos en plus restent disponibles en mode Libre.':'Les cases vides ne sont pas imprimées.')):'';
-  paintSelection(zone);
-  mockup?.schedule();
- }
- function loadFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(Error('lecture'));reader.onload=()=>{const img=new Image();img.onload=()=>{if(img.naturalWidth>10000||img.naturalHeight>10000||img.naturalWidth*img.naturalHeight>36000000){reject(Error('dimensions'));return}resolve({name:file.name,src:reader.result,img,x:50,y:50,size:Math.min(70,75*templates[variant].height/ templates[variant].width*img.naturalWidth/img.naturalHeight)})};img.onerror=()=>reject(Error('image'));img.src=reader.result};reader.readAsDataURL(file)})}
- function canvasArtwork(config,design,layout){
-  const canvas=document.createElement('canvas');
-  canvas.width=config.width;canvas.height=config.height;
-  const ctx=canvas.getContext('2d',{colorSpace:'srgb'});
-  drawArtwork(ctx,canvas.width,canvas.height,design,layout);
-  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('png')),'image/png'));
- }
+ const zones=['Pétion-Ville','Bourdon','Lalue','Turgeau','Canapé-Vert','Delmas - à vérifier','Autre zone - à vérifier'];
+ const mime=['image/jpeg','image/png','image/webp'];
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ let cleanup=()=>{};
  async function pngAt300dpi(blob){
   const bytes=new Uint8Array(await blob.arrayBuffer());
   const view=new DataView(bytes.buffer);
@@ -209,69 +34,171 @@
   }
   return new Blob(parts,{type:'image/png'});
  }
- dialog.addEventListener('close',()=>{if(!dialog.open)mockup?.dispose?.()});
- window.openCupDesigner=function(item){mockup?.dispose?.();product=item;layers=[];selected=0;mockup=null;collageLayout='free';root.innerHTML=`<div class="designer-shell"><header class="designer-header"><div><span>STUDIO DE PERSONNALISATION</span><h2>Votre gobelet, à votre image.</h2><p>Composez votre visuel et découvrez un premier aperçu.</p></div><button type="button" class="designer-close" aria-label="Fermer">×</button></header><div class="designer-layout"><section class="designer-preview" aria-label="Visuel du gobelet"><div class="designer-views" role="group" aria-label="Vue du visuel"><button type="button" data-design-mode="flat" aria-controls="designer-flat" aria-pressed="true">Vue à plat</button><button type="button" data-design-mode="product" aria-controls="designer-preview-product" aria-pressed="false">Aperçu du gobelet</button></div><div id="designer-flat"><div class="designer-template-head"><div><strong>Visuel d’impression à plat</strong><p id="designer-template-dimensions" aria-live="polite"></p></div><label>Gabarit du visuel<select id="designer-variant"><option value="40">40 oz</option><option value="25">25 oz</option></select></label></div><div class="designer-template-frame"><div class="designer-print-zone" role="group" aria-label="Zone d’impression" aria-describedby="designer-gesture-hint" tabindex="-1"></div><div class="designer-guides" aria-hidden="true"></div></div><div class="designer-preview-caption"><span>Les repères ne sont pas imprimés.</span><span>Gabarit indicatif</span></div></div><div id="designer-preview-product" class="designer-mockup" hidden><div class="designer-preview-kind" role="group" aria-label="Type d’aperçu"><button type="button" data-cup-preview="orbit" aria-pressed="true">3D</button><button type="button" data-cup-preview="photo" aria-pressed="false">Photo</button></div><p id="designer-3d-status" class="designer-disclaimer" role="status" hidden></p><div id="designer-orbit" class="designer-orbit" aria-label="Aperçu interactif du gobelet"><canvas id="designer-orbit-canvas" width="560" height="560" tabindex="0" aria-label="Tourner le gobelet en 3D" aria-describedby="designer-orbit-hint"></canvas><p id="designer-orbit-hint">Glisse pour tourner. Pince à deux doigts ou utilise la molette pour zoomer.</p><div class="designer-orbit-buttons" aria-label="Rotation du gobelet" role="group"><button type="button" data-orbit-turn="-1" aria-label="Tourner à gauche">←</button><button type="button" data-orbit-turn="1" aria-label="Tourner à droite">→</button><button type="button" id="designer-orbit-reset">Réinitialiser</button></div></div><div id="designer-photo" hidden><div class="designer-mockup-frame"><canvas id="designer-mockup-canvas" width="600" height="600" role="img" aria-label="Simulation de votre visuel sur le gobelet">Aperçu de votre visuel sur le gobelet.</canvas><p class="designer-mockup-error">L’aperçu du produit est indisponible. Vous pouvez continuer en vue à plat.</p></div><div class="designer-mockup-actions"><div class="designer-sides" aria-label="Côté montré" role="group"><button type="button" data-mockup-side="front" aria-pressed="true">Face</button><button type="button" data-mockup-side="back" aria-pressed="false">Dos</button></div></div></div><button type="button" class="designer-back-to-flat">Modifier le placement</button><p class="designer-disclaimer">Simulation sur un gobelet de référence. L’imprimerie locale confirme le rendu et la zone imprimable.</p></div></section><section class="designer-controls"><div class="designer-step"><span>01</span><div><h3>Ajoutez vos images</h3><p>JPG, PNG ou WebP · 5 images maximum · 5 Mo chacune.</p></div></div><label class="designer-upload">Choisir des images<input id="designer-files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div id="designer-layers" class="designer-layers"></div><div id="designer-adjust" hidden><div class="designer-step"><span>02</span><div><h3>Composez votre visuel</h3><p>Choisissez un montage ou placez librement vos photos. Les montages utilisent les photos dans l’ordre d’ajout.</p></div></div><div class="designer-collage-choices" role="group" aria-label="Modèles de collage">${collageButtons()}</div><p id="designer-collage-status" class="designer-hint" aria-live="polite"></p><div id="designer-free-tools"><p id="designer-gesture-hint" class="designer-hint">Clique sur une photo pour la déplacer. Si elles se chevauchent, reclique au même endroit ou choisis-la dans la liste. Pince ou utilise la molette pour agrandir ; tire un coin ou la poignée ronde pour redimensionner ou tourner.</p><div class="designer-layer-tools"><button type="button" id="designer-center">Centrer</button><button type="button" id="designer-flip">Miroir</button><button type="button" id="designer-forward">Avancer</button><button type="button" id="designer-backward">Reculer</button></div><p class="designer-hint" id="designer-layer-status" aria-live="polite"></p></div><button type="button" class="designer-remove">Retirer l’image sélectionnée</button></div><div class="designer-step"><span>03</span><div><h3>Votre commande</h3><p>Vérifiez le format et le placement de votre visuel. Une imprimerie locale confirmera les dimensions imprimables et la disponibilité dans votre devis.</p></div></div><div class="designer-fields"><label>Quantité<input type="number" id="designer-quantity" min="${Number(item.minQuantity)||1}" max="100000" value="${Number(item.minQuantity)||1}"></label><label>Votre zone<select id="designer-zone"><option value="">Choisir une zone</option><option>Pétion-Ville</option><option>Bourdon</option><option>Lalue</option><option>Turgeau</option><option>Canapé-Vert</option><option>Delmas — à vérifier</option><option>Autre zone — à vérifier</option></select></label></div><label>Remise<select id="designer-fulfilment"><option value="pickup">Retrait chez le partenaire</option><option value="delivery">Livraison, tarif à confirmer</option></select></label><label>Précisions<textarea id="designer-notes" rows="2" maxlength="2000" placeholder="Couleur, occasion, détails…"></textarea></label><p class="designer-price">Prix indicatif : ${esc(item.price)} HTG / unité</p><p id="designer-message" role="status" class="designer-message"></p><button type="button" class="button dark designer-add">Ajouter au panier</button><p class="designer-disclaimer">Le fichier d’impression reste à plat et ne contient pas l’aperçu du gobelet.</p></section></div></div>`;
-  const viewButtons=[...root.querySelectorAll('[data-design-mode]')];
-  const sideButtons=[...root.querySelectorAll('[data-mockup-side]')];
-  const preview=root.querySelector('#designer-preview-product'),flat=root.querySelector('#designer-flat');
-  const kindButtons=[...root.querySelectorAll('[data-cup-preview]')],photoPane=root.querySelector('#designer-photo'),orbitPane=root.querySelector('#designer-orbit');
-  const hint=root.querySelector('#designer-3d-status');
-  function readDesign(){
-   return {layers,config:templates[variant],variant,drawArtwork:typeof drawArtwork==='function'?drawArtwork:(ctx,w,h)=>{
-    ctx.clearRect(0,0,w,h);
-    for(const l of layers){const width=w*l.size/100,height=width*l.img.naturalHeight/l.img.naturalWidth;ctx.drawImage(l.img,w*l.x/100-width/2,h*l.y/100-height/2,width,height)}
-   }};
-  }
-  const photo=window.createAnbaCupMockup?.(root.querySelector('#designer-mockup-canvas'),readDesign);
-  let orbit;
-  function choosePreview(kind){
-   kind=orbit&&kind==='orbit'?'orbit':'photo';
-   orbitPane.hidden=kind!=='orbit';photoPane.hidden=kind!=='photo';
-   for(const button of kindButtons)button.setAttribute('aria-pressed',String(button.dataset.cupPreview===kind));
-   if(kind==='orbit')orbit.schedule();else photo?.schedule();
-  }
-  function showUnavailable(){
-   const button=kindButtons.find(b=>b.dataset.cupPreview==='orbit');
-   button.disabled=true;hint.hidden=false;hint.textContent='La 3D n’est pas disponible dans ce navigateur. L’aperçu photo reste utilisable.';
-   choosePreview('photo');
-  }
-  orbit=window.createAnbaCup3D?.(root.querySelector('#designer-orbit-canvas'),readDesign,()=>{orbit=null;showUnavailable()});
-  mockup={schedule(){orbit?.schedule();photo?.schedule()},setSide(side){photo?.setSide(side)},dispose(){orbit?.dispose();orbit=null}};
-  if(!photo)preview.classList.add('is-unavailable');
-  if(orbit)choosePreview('orbit');else showUnavailable();
-  for(const button of kindButtons)button.onclick=()=>choosePreview(button.dataset.cupPreview);
-  for(const button of root.querySelectorAll('[data-orbit-turn]'))button.onclick=()=>orbit?.rotate(Number(button.dataset.orbitTurn)*.48,0);
-  root.querySelector('#designer-orbit-reset').onclick=()=>orbit?.reset();
-  function showMode(mode){
-   flat.hidden=mode!=='flat';preview.hidden=mode!=='product';
-   for(const control of viewButtons)control.setAttribute('aria-pressed',String(control.dataset.designMode===mode));
-   if(mode==='product')mockup?.schedule();
-  }
-  for(const button of viewButtons)button.onclick=()=>showMode(button.dataset.designMode);
-  for(const button of sideButtons)button.onclick=()=>{
-   for(const control of sideButtons)control.setAttribute('aria-pressed',String(control===button));
-   mockup?.setSide(button.dataset.mockupSide);
+
+ function readPhoto(file){return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onerror=reject;reader.onload=()=>{
+   const img=new Image();
+   img.onload=()=>img.naturalWidth*img.naturalHeight>36000000||Math.max(img.naturalWidth,img.naturalHeight)>10000?reject():resolve(img);
+   img.onerror=reject;img.src=reader.result;
   };
-  root.querySelector('.designer-back-to-flat').onclick=()=>{
-   showMode('flat');(layers.length?flat.querySelector('.designer-print-zone'):viewButtons[0]).focus();
+  reader.readAsDataURL(file);
+ })}
+ function renderPhoto(ctx,w,h,art){
+  ctx.clearRect(0,0,w,h);
+  if(!art)return;
+  const width=w*art.size/100,height=width*art.img.naturalHeight/art.img.naturalWidth;
+  ctx.drawImage(art.img,w*art.x/100-width/2,h*art.y/100-height/2,width,height);
+ }
+ function asPng(config,art){
+  const canvas=document.createElement('canvas');canvas.width=config.width;canvas.height=config.height;
+  renderPhoto(canvas.getContext('2d'),canvas.width,canvas.height,art);
+  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('png')),'image/png'));
+ }
+ function mugPreview(canvas,draw,config){
+  if(canvas.closest('[hidden]'))return;
+  const ctx=canvas.getContext('2d'),texture=document.createElement('canvas');
+  texture.width=600;texture.height=Math.round(600*config.height/config.width);
+  draw(texture.getContext('2d'),texture.width,texture.height);
+  ctx.clearRect(0,0,500,400);
+  ctx.fillStyle='#e9e6e1';ctx.beginPath();ctx.ellipse(236,338,154,18,0,0,Math.PI*2);ctx.fill();
+  ctx.lineWidth=24;ctx.strokeStyle='#e4dfd9';ctx.beginPath();ctx.ellipse(86,195,54,61,0,0,Math.PI*2);ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.moveTo(100,98);ctx.lineTo(345,98);ctx.lineTo(345,286);ctx.bezierCurveTo(345,336,100,336,100,286);ctx.closePath();ctx.clip();
+  ctx.fillStyle='#fff';ctx.fillRect(100,90,245,248);
+  for(let x=0;x<245;x++){
+   const angle=Math.asin((x+.5-122.5)/122.5),u=.5+angle/(2*Math.PI);
+   const arc=1-Math.cos(angle);
+   ctx.drawImage(texture,Math.round(u*599),0,1,texture.height,100+x,99-17*arc,1,223-29*arc);
+  }
+  const shade=ctx.createLinearGradient(100,0,345,0);shade.addColorStop(0,'#56514b44');shade.addColorStop(.35,'#ffffff00');shade.addColorStop(.67,'#ffffff00');shade.addColorStop(1,'#56514b44');ctx.fillStyle=shade;ctx.fillRect(100,90,245,248);
+  ctx.restore();
+  ctx.fillStyle='#c8c0b7';ctx.beginPath();ctx.ellipse(222.5,98,122.5,31,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f3efeb';ctx.beginPath();ctx.ellipse(222.5,95,112,22,0,0,Math.PI*2);ctx.fill();
+ }
+ function bindGestures(zone,read,apply){
+  const points=new Map();
+  const center=()=>{const [p,q]=[...points.values()];return !p?null:q?{x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.max(1,Math.hypot(p.x-q.x,p.y-q.y))}:{...p,d:0}};
+  let start=null;
+  const begin=()=>{start=points.size?{point:center(),art:{...read()}}:null;zone.classList.toggle('dragging',points.size>0)};
+  const anchored=(art,from,to,r,scale)=>{const size=clamp(art.size*scale,1,art.max),ratio=size/art.size;
+   const px=(from.x-r.left)*100/r.width,py=(from.y-r.top)*100/r.height;
+   apply(px+(art.x-px)*ratio+(to.x-from.x)*100/r.width,py+(art.y-py)*ratio+(to.y-from.y)*100/r.height,size);
   };
-  setTemplate('40');
-  root.querySelector('#designer-variant').onchange=e=>setTemplate(e.target.value);
-  root.querySelector('.designer-close').onclick=()=>dialog.close();
-  root.querySelector('#designer-files').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(layers.length+files.length>maxImages){notify('Vous pouvez ajouter au maximum 5 images.');return}if(files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>maxSize)){notify('Utilisez des images JPG, PNG ou WebP de 5 Mo maximum chacune.');return}try{const first=!layers.length;const incoming=await Promise.all(files.map(loadFile));if(!dialog.open||!e.target.isConnected)return;if(layers.length+incoming.length>maxImages){notify('Vous pouvez ajouter au maximum 5 images.');return}layers.push(...incoming);selected=layers.length-1;notify('Images ajoutées.');render();if(first&&mockup){showMode('product');preview.scrollIntoView({block:'nearest'})}}catch{notify('Une image est illisible ou trop grande. Essayez une image de moins de 36 mégapixels.')}};
-  root.querySelector('#designer-layers').onclick=e=>{const b=e.target.closest('[data-layer]');if(!b)return;selected=Number(b.dataset.layer);paintSelection(root.querySelector('.designer-print-zone'))};
-  bindArtworkControls(root.querySelector('.designer-print-zone'));
-  const reorder=delta=>{
-   if(collageLayout!=='free'||!layers[selected]||selected+delta<0||selected+delta>=layers.length)return;
-   const next=selected+delta;
-   [layers[selected],layers[next]]=[layers[next],layers[selected]];selected=next;render();
-   root.querySelector('#designer-layer-status').textContent=delta>0?'Photo avancée d’un plan.':'Photo reculée d’un plan.';
+  zone.onpointerdown=e=>{
+   if(!read()||points.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;
+   e.preventDefault();points.set(e.pointerId,{x:e.clientX,y:e.clientY});zone.setPointerCapture(e.pointerId);zone.focus({preventScroll:true});begin();
   };
-  root.querySelector('#designer-forward').onclick=()=>reorder(1);
-  root.querySelector('#designer-backward').onclick=()=>reorder(-1);
-  root.querySelector('.designer-collage-choices').onclick=e=>{const b=e.target.closest('[data-collage-layout]');if(!b)return;collageLayout=b.dataset.collageLayout;render()};
-  root.querySelector('.designer-remove').onclick=()=>{layers.splice(selected,1);selected=Math.max(0,Math.min(selected,layers.length-1));render()};
-  root.querySelector('.designer-add').onclick=async e=>{const quantity=Number(root.querySelector('#designer-quantity').value),zone=root.querySelector('#designer-zone').value,notes=root.querySelector('#designer-notes').value.trim();if(!layers.length){notify('Ajoutez au moins une image.');return}if(!Number.isInteger(quantity)||quantity<(Number(product.minQuantity)||1)||quantity>100000||!zone){notify('Choisissez une quantité et une zone.');return}const b=e.currentTarget;b.disabled=true;try{const size=variant,item=product,format=templates[size],draftId=crypto.randomUUID();const blob=await pngAt300dpi(await canvasArtwork(format,layers.slice(),collageLayout));if(blob.size>10485760){notify('Le fichier final dépasse 10 Mo. Essayez un visuel plus léger.');return}await window.anbaArtwork.put(draftId,blob);if(!dialog.open||product!==item||!b.isConnected){await window.anbaArtwork.remove(draftId).catch(()=>{});return}dialog.close();window.addCustomizedItem({id:item.id||null,name:item.name+' · '+size+' oz',quantity:String(quantity),zone,idea:('Gabarit du visuel : '+size+' oz ('+format.width+' × '+format.height+' px).'+(notes?' '+notes:'')).slice(0,2000),fulfilment:root.querySelector('#designer-fulfilment').value,example:item.example!==false,artworkId:draftId,unitPrice:item.price});}catch{notify('Impossible de conserver votre visuel sur cet appareil. Réessayez.')}finally{b.disabled=false}};
-  render();dialog.showModal();
+  zone.onpointermove=e=>{
+   if(!points.has(e.pointerId)||!start||!read())return;
+   points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   const p=center(),r=zone.getBoundingClientRect();if(!r.width||!r.height)return;
+   anchored(start.art,start.point,p,r,p.d&&start.point.d?p.d/start.point.d:1);
+  };
+  const end=e=>{if(points.delete(e.pointerId))begin()};
+  zone.onpointerup=end;zone.onpointercancel=end;zone.onlostpointercapture=end;
+  zone.addEventListener('wheel',e=>{
+   const art=read();if(!art||!e.deltaY||e.metaKey)return;
+   const r=zone.getBoundingClientRect();if(!r.width||!r.height)return;
+   e.preventDefault();
+   const p={x:e.clientX,y:e.clientY},delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?r.height:1);
+   anchored(art,p,p,r,Math.exp(-clamp(delta,-300,300)*(e.ctrlKey?.016:.003)));
+  },{passive:false});
+  zone.onkeydown=e=>{
+   const l=read();if(!l)return;const step=e.shiftKey?5:1;
+   const position={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
+   if(position)apply(l.x+position[0],l.y+position[1],l.size);
+   else if(e.key==='+'||e.key==='='||e.key==='-')apply(l.x,l.y,l.size*(e.key==='-'?1/1.12:1.12));
+   else return;e.preventDefault();
+  };
+ }
+ dialog.addEventListener('close',()=>{if(!dialog.open)cleanup()});
+ window.openPrintDesigner=function(item){
+  cleanup();let artwork=null,revision=0,orbit=null,photo=null,disposed=false;
+  const kind=item.type,isCup=kind==='cup',isPVC=kind==='frame';
+  let variant=isCup?'40':kind;
+  const config=()=>formats[variant];
+  root.innerHTML='<div class="designer-shell '+(isPVC?'designer-model-pvc':'')+'"><header class="designer-header"><div><span>STUDIO DE PERSONNALISATION</span><h2>'+esc(item.name)+'</h2><p>Ajoutez un visuel et ajustez son placement.</p></div><button type="button" class="designer-close" aria-label="Fermer">×</button></header><div class="designer-layout"><section class="designer-preview" aria-label="Personnalisation du produit">'+
+  (!isPVC?'<div class="designer-views" role="group" aria-label="Vue du visuel"><button type="button" data-design-mode="flat" aria-pressed="true">Placement</button><button type="button" data-design-mode="product" aria-pressed="false">Aperçu sur '+(isCup?'le gobelet':'la tasse')+'</button></div>':'')+
+  '<div id="designer-flat"><div class="designer-template-head"><div><strong>'+(isPVC?'Face du tableau PVC, sans cadre':"Surface d’impression indicative")+'</strong></div>'+
+  (isCup?'<label>Format du gobelet<select id="designer-variant"><option value="40">40 oz</option><option value="25">25 oz</option></select></label>':'')+
+  '</div><div class="designer-template-frame"><div class="designer-print-zone" role="group" aria-label="Zone d’impression" aria-describedby="designer-gesture-hint" tabindex="-1"><div class="designer-art-clip"></div></div></div><div class="designer-preview-caption"><span>'+(isPVC?'Toute la face est personnalisable.':'Placement indicatif, à confirmer au devis.')+'</span></div></div>'+
+  (isCup?"<div id=\"designer-preview-product\" class=\"designer-mockup\" hidden><div class=\"designer-preview-kind\" role=\"group\" aria-label=\"Type d’aperçu\"><button type=\"button\" data-cup-preview=\"orbit\" aria-pressed=\"true\">3D</button><button type=\"button\" data-cup-preview=\"photo\" aria-pressed=\"false\">Photo</button></div><p id=\"designer-3d-status\" class=\"designer-disclaimer\" role=\"status\" hidden></p><div id=\"designer-orbit\" class=\"designer-orbit\" aria-label=\"Aperçu interactif du gobelet\"><canvas id=\"designer-orbit-canvas\" width=\"560\" height=\"560\" tabindex=\"0\" aria-label=\"Tourner le gobelet en 3D\" aria-describedby=\"designer-orbit-hint\"></canvas><p id=\"designer-orbit-hint\">Glisse pour tourner. Pince à deux doigts ou utilise la molette pour zoomer.</p><div class=\"designer-orbit-buttons\" aria-label=\"Rotation du gobelet\" role=\"group\"><button type=\"button\" data-orbit-turn=\"-1\" aria-label=\"Tourner à gauche\">←</button><button type=\"button\" data-orbit-turn=\"1\" aria-label=\"Tourner à droite\">→</button><button type=\"button\" id=\"designer-orbit-reset\">Réinitialiser</button></div></div><div id=\"designer-photo\" hidden><div class=\"designer-mockup-frame\"><canvas id=\"designer-mockup-canvas\" width=\"600\" height=\"600\" role=\"img\" aria-label=\"Simulation de votre visuel sur le gobelet\">Aperçu de votre visuel sur le gobelet.</canvas><p class=\"designer-mockup-error\">L’aperçu du produit est indisponible. Vous pouvez continuer en vue à plat.</p></div><div class=\"designer-mockup-actions\"><div class=\"designer-sides\" aria-label=\"Côté montré\" role=\"group\"><button type=\"button\" data-mockup-side=\"front\" aria-pressed=\"true\">Face</button><button type=\"button\" data-mockup-side=\"back\" aria-pressed=\"false\">Dos</button></div></div></div><button type=\"button\" class=\"designer-back-to-flat\">Modifier le placement</button><p class=\"designer-disclaimer\">Simulation sur un gobelet de référence. L’imprimerie locale confirme le rendu et la zone imprimable.</p></div>":isPVC?'':'<div id="designer-preview-product" hidden><canvas class="designer-plain-preview" width="500" height="400" role="img" aria-label="Simulation de l’impression sur la tasse"></canvas><button type="button" class="designer-back-to-flat">Modifier le placement</button><p class="designer-disclaimer">Simulation indicative. Les dimensions seront confirmées au devis.</p></div>')+
+  '</section><section class="designer-controls">'+
+  '<div class="designer-step"><span>01</span><div><h3>Votre image</h3><p>JPG, PNG ou WebP · 5 Mo maximum.</p></div></div><label class="designer-upload"><span id="designer-upload-label">Choisir une image</span><input id="designer-files" type="file" accept="image/jpeg,image/png,image/webp"></label><p id="designer-filename" class="designer-hint designer-filename" aria-live="polite"></p><p id="designer-gesture-hint" class="designer-hint">Glissez pour déplacer l’image. Utilisez la molette ou pincez à deux doigts pour zoomer et dézoomer.</p><button type="button" class="designer-remove" hidden>Retirer l’image</button>'+
+  '<div class="designer-step"><span>02</span><div><h3>Votre demande</h3><p>L’imprimeur local confirmera les dimensions réelles et la disponibilité dans le devis.</p></div></div><div class="designer-fields"><label>Quantité<input type="number" id="designer-quantity" min="'+(Number(item.minQuantity)||1)+'" max="100000" value="'+(Number(item.minQuantity)||1)+'"></label><label>Votre zone<select id="designer-zone"><option value="">Choisir une zone</option>'+zones.map(zone=>'<option>'+esc(zone)+'</option>').join('')+'</select></label></div><label>Remise<select id="designer-fulfilment"><option value="pickup">Retrait chez le partenaire</option><option value="delivery">Livraison, tarif à confirmer</option></select></label><label>Précisions<textarea id="designer-notes" rows="2" maxlength="2000" placeholder="Couleur, format, occasion…"></textarea></label><p class="designer-price">'+(item.price==='sur devis'?'Prix sur devis':'Prix indicatif : '+esc(item.price)+' HTG / unité')+'</p><p id="designer-message" role="status" class="designer-message"></p><button type="button" class="button dark designer-add">Ajouter au panier</button><p class="designer-disclaimer">Le visuel reste sur cet appareil jusqu’à l’envoi d’une demande de devis.</p></section></div></div>';
+  const get=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
+  const zone=get('.designer-print-zone'),clip=get('.designer-art-clip'),preview=get('#designer-preview-product'),flat=get('#designer-flat'),file=get('#designer-files'),remove=get('.designer-remove'),add=get('.designer-add');
+  cleanup=()=>{disposed=true;orbit?.dispose();orbit=null};
+  const say=text=>{get('#designer-message').textContent=text};
+  const draw=(ctx,w,h)=>renderPhoto(ctx,w,h,artwork);
+  const readDesign=()=>({layers:artwork?[artwork]:[],config:config(),variant,drawArtwork:draw});
+  const schedule=()=>{orbit?.schedule();photo?.schedule();if(kind==='mug')mugPreview(get('.designer-plain-preview'),draw,config())};
+  const format=()=>{get('.designer-template-frame').style.aspectRatio=config().width+' / '+config().height};
+  const place=()=>{if(artwork)Object.assign(artwork.img.style,{left:artwork.x+'%',top:artwork.y+'%',width:artwork.size+'%'});schedule()};
+  function refresh(){
+   clip.replaceChildren(...(artwork?[artwork.img]:[]));zone.classList.toggle('has-artwork',!!artwork);zone.tabIndex=artwork?0:-1;
+   get('#designer-filename').textContent=artwork?.filename||'';
+   get('#designer-upload-label').textContent=artwork?'Remplacer l’image':'Choisir une image';remove.hidden=!artwork;
+   place();
+  }
+  function maxSize(img){return Math.max(220,155*config().height/config().width*img.naturalWidth/img.naturalHeight)}
+  function defaultSize(img){const cover=Math.max(100,100*config().height/config().width*img.naturalWidth/img.naturalHeight);return isPVC?cover:clamp(85*config().height/config().width*img.naturalWidth/img.naturalHeight,1,100)}
+  bindGestures(zone,()=>artwork,(x,y,size)=>{
+   artwork.x=clamp(x,0,100);artwork.y=clamp(y,0,100);artwork.size=clamp(size,1,artwork.max);place();
+  });
+  function mode(value){
+   if(!preview)return;flat.hidden=value!=='flat';preview.hidden=value!=='product';
+   all('[data-design-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.designMode===value)));
+   schedule();
+  }
+  all('[data-design-mode]').forEach(b=>b.onclick=()=>mode(b.dataset.designMode));
+  const back=get('.designer-back-to-flat');
+  if(back)back.onclick=()=>{mode('flat');(artwork?zone:file).focus()};
+  if(isCup){
+   const pane=get('#designer-orbit'),pic=get('#designer-photo'),orbitButton=get('[data-cup-preview="orbit"]');
+   function view(value){
+    value=orbit&&value==='orbit'?'orbit':'photo';pane.hidden=value!=='orbit';pic.hidden=value!=='photo';
+    all('[data-cup-preview]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cupPreview===value)));schedule();
+   }
+   function fallback(){orbitButton.disabled=true;view('photo');}
+   photo=window.createAnbaCupMockup?.(get('#designer-mockup-canvas'),readDesign);
+   orbit=window.createAnbaCup3D?.(get('#designer-orbit-canvas'),readDesign,()=>{orbit=null;fallback()});
+   if(orbit)view('orbit');else fallback();
+   all('[data-cup-preview]').forEach(b=>b.onclick=()=>view(b.dataset.cupPreview));
+   all('[data-orbit-turn]').forEach(b=>b.onclick=()=>orbit?.rotate(Number(b.dataset.orbitTurn)*.48,0));
+   get('#designer-orbit-reset').onclick=()=>orbit?.reset();
+   all('[data-mockup-side]').forEach(b=>b.onclick=()=>{all('[data-mockup-side]').forEach(c=>c.setAttribute('aria-pressed',String(b===c)));photo?.setSide(b.dataset.mockupSide)});
+   get('#designer-variant').onchange=e=>{variant=e.target.value;if(artwork){artwork.max=maxSize(artwork.img);artwork.size=clamp(artwork.size,1,artwork.max)}format();place()};
+  }
+  get('.designer-close').onclick=()=>dialog.close();
+  file.onchange=async()=>{
+   const chosen=file.files[0];file.value='';if(!chosen)return;
+   const id=++revision;
+   if(!mime.includes(chosen.type)||chosen.size>5*1024*1024){say('Choisissez un fichier JPG, PNG ou WebP de 5 Mo maximum.');return}
+   try{
+    const img=await readPhoto(chosen);if(disposed||!dialog.open||id!==revision)return;
+    img.alt='';img.draggable=false;artwork={img,x:50,y:50,size:defaultSize(img),max:maxSize(img),filename:chosen.name};
+    say('Image ajoutée.');refresh();mode('flat');
+    zone.scrollIntoView({block:'nearest'});zone.focus({preventScroll:true});
+   }catch{if(!disposed&&id===revision)say('Cette image est illisible ou trop grande.')}
+  };
+  remove.onclick=()=>{revision++;artwork=null;say('Image retirée.');refresh();file.focus()};
+  add.onclick=async()=>{
+   const quantity=Number(get('#designer-quantity').value),area=get('#designer-zone').value;
+   if(!artwork){say('Ajoutez une image avant de continuer.');file.focus();return}
+   if(!Number.isInteger(quantity)||quantity<(Number(item.minQuantity)||1)||quantity>100000||!area){say('Choisissez une quantité et une zone.');return}
+   const pose={...artwork},chosenVariant=variant,dimensions=config(),id=crypto.randomUUID(),rev=revision;
+   const fulfilment=get('#designer-fulfilment').value,notes=get('#designer-notes').value.trim();
+   add.disabled=true;
+   try{
+    const png=await pngAt300dpi(await asPng(dimensions,pose));
+    if(png.size>10485760){say('Le fichier final dépasse 10 Mo. Essayez une image plus légère.');return}
+    await window.anbaArtwork.put(id,png);
+    if(disposed||!dialog.open||rev!==revision||chosenVariant!==variant){await window.anbaArtwork.remove(id).catch(()=>{});return}
+    dialog.close();
+    window.addCustomizedItem({id:item.id||null,name:item.name+(isCup?' · '+dimensions.label:''),quantity:String(quantity),zone:area,idea:[(isCup?dimensions.label+' · ':'')+'Gabarit de prévisualisation '+dimensions.width+' × '+dimensions.height+' px, à confirmer par l’imprimeur.',notes].filter(Boolean).join(' ').slice(0,2000),fulfilment,example:item.example!==false,artworkId:id,unitPrice:item.price});
+   }catch{if(!disposed)say('Impossible de conserver le visuel sur cet appareil. Réessayez.')}finally{add.disabled=false}
+  };
+  format();refresh();dialog.showModal();
  };
 })();
