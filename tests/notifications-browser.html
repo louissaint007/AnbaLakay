@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Alertes de commande pilote – test local</title>
+<aside id="pilot-order-alerts"><h4>Alertes de commande pilote</h4><p data-pilot-status role="status">Chargement…</p><ul data-pilot-rows></ul></aside>
+<p id="reloads">0</p><script type="module">
+import {installPilotNotifications} from '../pilot-order-notifications.mjs';
+const state={data:[{order_id:'00100100-0000-4000-8000-000000000012',email_state:'queued',seen:false}],acks:0,reloads:0};
+const client={rpc:async (name,payload)=>{
+ if(name==='anbalakay_pilot_alerts')return {data:structuredClone(state.data)};
+ if(name==='anbalakay_pilot_ack'&&payload.p_order_id===state.data[0].order_id){
+  state.acks++;state.data[0].seen=true;return {data:true};
+ }
+ throw Error('unexpected RPC');
+}};
+installPilotNotifications({client,container:document.querySelector('#pilot-order-alerts'),reloadOrders:()=>document.querySelector('#reloads').textContent=++state.reloads});
+window.testState=state;
+</script>
+
