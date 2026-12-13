@@ -45,13 +45,13 @@ function bindCartPayment(){
  const choose=stage.querySelector('#wallet-choose'),review=stage.querySelector('#wallet-review'),title=stage.querySelector('#wallet-review-title'),back=stage.querySelector('#wallet-back');
  const next=stage.querySelector('#wallet-next'),state=stage.querySelector('#cart-payment-status'),login=stage.querySelector('#cart-payment-login');
  let current=null,prior=null,version=0;
- open.onclick=()=>{stage.hidden=false;open.hidden=true;stage.querySelector('#cart-payment-title').focus()};
+ open.onclick=()=>{stage.hidden=false;open.hidden=true;stage.querySelector('#cart-payment-title').focus({preventScroll:true});stage.scrollIntoView({block:'start',behavior:'instant'})};
  for(const button of choose.querySelectorAll('[data-cart-wallet]'))button.onclick=()=>{
   current=button.dataset.cartWallet;if(!Object.hasOwn(walletNames,current))return;
   prior=button;version++;state.textContent='';login.hidden=true;next.disabled=false;
   title.textContent='Payer avec '+walletNames[current];next.textContent='Continuer vers '+walletNames[current];
   review.dataset.method=current;choose.hidden=true;review.hidden=false;stage.setAttribute('aria-labelledby',title.id);
-  title.focus();
+  title.focus({preventScroll:true});review.scrollIntoView({block:'start',behavior:'instant'});
  };
  back.onclick=()=>{
   current=null;version++;review.hidden=true;choose.hidden=false;stage.setAttribute('aria-labelledby','cart-payment-title');prior?.focus();
