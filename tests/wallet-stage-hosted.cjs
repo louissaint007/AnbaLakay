@@ -6,7 +6,7 @@ const reply=()=>({setHeader(){},status(n){this.code=n;return this},json(o){this.
 test('hosted checkout: server price, no test key, order owner, both external pages and verified settlement',async()=>{
  const orig=global.fetch,env=process.env;
  process.env={...env,VERCEL_ENV:'preview',ANBA_STAGE_SUPABASE_URL:p.PROJECT,ANBA_STAGE_SUPABASE_PUBLISHABLE_KEY:'anon-fixture',ANBA_STAGE_SUPABASE_SERVICE_ROLE_KEY:'service-fixture',ANBA_STAGE_TRANZAK_KEY:'tk_test_fixture',ANBA_STAGE_TRANZAK_WEBHOOK_SECRET:'mock-only-secret',ANBA_STAGE_WALLET_ENABLED:'enabled'};
- let a=null,remote={},trace=[],owner=U;const obs=[];
+ let a=null,remote={},trace=[],owner=U;const obs=[];let verifications=0;
  global.fetch=async(url,o={})=>{
   trace.push(url);assert.equal(o.redirect,'error');
   if(url.endsWith('/auth/v1/user'))return Response.json({id:U,email_confirmed_at:'2026-12-12T00:00:00Z'});
@@ -18,6 +18,7 @@ test('hosted checkout: server price, no test key, order owner, both external pag
    const v=JSON.parse(o.body);assert.equal(v.amount,725);assert.equal(v.currency,'HTG');assert.equal(v.payment_method,a.method);assert.equal(o.headers['Idempotency-Key'],R);
    return Response.json({success:true,test_mode:true,transaction_id:T,reference:R,payment_method:a.method,currency:'HTG',amount:725,status:'pending',payment_url:host,...remote},{status:201});
   }
+  if(url.endsWith('/payments/'+T+'/verify')){assert.equal(o.method,'POST');assert.equal(a.method,'moncash');verifications++;return Response.json({success:true,data:{transaction_id:T,status:'completed'}})}
   if(url.endsWith('/payments/'+T))return Response.json({success:true,data:{transaction_id:T,reference:R,payment_method:a.method,currency:'HTG',amount:'725.00',status:'completed',...remote}});
   throw Error(url);
  };
@@ -39,9 +40,10 @@ test('hosted checkout: server price, no test key, order owner, both external pag
    a=null;
    const r=await checkoutRequest(m);assert.equal(r.code,200);assert.equal(r.body.payment_url,host);assert.equal(r.body.method,m);assert.equal(a.state,'pending');
    assert.equal((await checkoutRequest(m==='moncash'?'natcash':'moncash')).code,409);
-   assert.equal((await checkoutRequest(m,'status')).body.status,'completed');
+   assert.equal((await checkoutRequest(m,'verify')).body.status,'completed');
    assert.equal(a.state,'completed');
   }
+  assert.equal(verifications,1);
   assert.equal((await incoming('0'.repeat(64))).code,403);
   assert.equal((await incoming()).code,200);assert.equal((await incoming()).code,200);
   remote={amount:'724.00'};assert.equal((await checkoutRequest('natcash','status')).code,502);assert.equal((await incoming()).code,502);

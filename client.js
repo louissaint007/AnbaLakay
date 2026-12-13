@@ -9,7 +9,7 @@ function walletControls(o){
  if(!walletsEnabled||o.payment_status!=='non_paye'||!['a_confirmer','en_preparation'].includes(o.status))return '';
  const disabled=walletsEnabled?'':' disabled';
  const id=escape(o.id);
- return '<section class="order-wallet" aria-label="Moyens de paiement"><h4>Paiement de test · aucun débit réel</h4><p>'+(walletsEnabled?'Vous serez redirigé vers la page sécurisée du prestataire. AnbaLakay ne demande ni code PIN ni code SMS.':'Les paiements en ligne ne sont pas encore activés.')+'</p><div class="wallet-actions"><button type="button" class="row-button wallet-choice" data-wallet="moncash" data-wallet-order="'+id+'"'+disabled+'>MonCash</button><button type="button" class="row-button wallet-choice" data-wallet="natcash" data-wallet-order="'+id+'"'+disabled+'>NatCash</button>'+(walletsEnabled?'<button type="button" class="row-button wallet-check" data-wallet="status" data-wallet-order="'+id+'">Vérifier le paiement</button>':'')+'</div><p class="wallet-result" role="status" aria-live="polite"></p></section>';
+ return '<section class="order-wallet" aria-label="Moyens de paiement"><h4>Paiement de test · aucun débit réel</h4><p>'+(walletsEnabled?'Vous serez redirigé vers la page sécurisée du prestataire. AnbaLakay ne demande ni code PIN ni code SMS.':'Les paiements en ligne ne sont pas encore activés.')+'</p><div class="wallet-actions"><button type="button" class="row-button wallet-choice" data-wallet="moncash" data-wallet-order="'+id+'"'+disabled+'>MonCash</button><button type="button" class="row-button wallet-choice" data-wallet="natcash" data-wallet-order="'+id+'"'+disabled+'>NatCash</button>'+(walletsEnabled?'<button type="button" class="row-button wallet-check" data-wallet="verify" data-wallet-order="'+id+'">Vérifier le paiement</button>':'')+'</div><p class="wallet-result" role="status" aria-live="polite"></p></section>';
 }
 const paymentErrors={
  wallet_disabled:'Les paiements en ligne ne sont pas encore activés.',
@@ -22,14 +22,14 @@ const paymentErrors={
 };
 async function doWallet(orderId,action,panel){
  const result=panel.querySelector('.wallet-result'),buttons=[...panel.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
- result.textContent=action==='status'?'Vérification auprès de Tranzak…':'Ouverture de la page sécurisée…';
+ result.textContent=action==='status'||action==='verify'?'Vérification auprès de Tranzak…':'Ouverture de la page sécurisée…';
  try{
   const {data:{session}}=await c.auth.getSession();
   if(!session){result.textContent=paymentErrors.session_required;return}
-  const response=await fetch('/api/wallet-stage-checkout',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({order_id:orderId,operation:action==='status'?'status':'start',method:action})});
+  const response=await fetch('/api/wallet-stage-checkout',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({order_id:orderId,operation:action==='status'||action==='verify'?action:'start',method:action})});
   const value=await response.json();
   if(!response.ok){result.textContent=paymentErrors[value.error]||'Tranzak ne répond pas ou n’a pas confirmé ce test. Aucun paiement réel n’est lancé.';return}
-  if(value.payment_url&&action!=='status'){
+  if(value.payment_url&&action!=='status'&&action!=='verify'){
    sessionStorage.setItem('anbalakay-wallet-order',orderId);
    location.assign(value.payment_url);return;
   }
@@ -48,6 +48,6 @@ async function loadOrders(){const out=document.querySelector('#client-orders');c
 
 if(walletsEnabled&&new URLSearchParams(location.search).has('transaction_id')){
  let last;try{last=sessionStorage.getItem('anbalakay-wallet-order')}catch{}
- const button=Array.from(document.querySelectorAll('[data-wallet="status"]')).find(b=>b.dataset.walletOrder===last);
+ const button=Array.from(document.querySelectorAll('[data-wallet="verify"]')).find(b=>b.dataset.walletOrder===last);
  if(button)void doWallet(last,'status',button.closest('.order-wallet'));
 }

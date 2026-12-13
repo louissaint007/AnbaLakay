@@ -7,7 +7,7 @@ module.exports=async function(req,res){
  if(!token)return res.status(401).json({error:'session_required'});
  const f=p.config();if(!f)return res.status(503).json({error:'wallet_disabled'});
  const {order_id:orderId,operation,method}=req.body||{};
- if(typeof orderId!=='string'||!p.orderPattern.test(orderId)||!['start','status'].includes(operation)||(operation==='start'&&!p.methods.includes(method)))return res.status(400).json({error:'invalid_request'});
+ if(typeof orderId!=='string'||!p.orderPattern.test(orderId)||!['start','status','verify'].includes(operation)||(operation==='start'&&!p.methods.includes(method)))return res.status(400).json({error:'invalid_request'});
  try{
   const headers={apikey:f.anon,Authorization:'Bearer '+token};
   const u=await p.request(p.PROJECT+'/auth/v1/user',{headers});if(!u.ok)return res.status(401).json({error:'session_required'});
@@ -17,9 +17,15 @@ module.exports=async function(req,res){
   const order=(await o.json())[0];
   if(!order||order.user_id!==user.id)return res.status(404).json({error:'order_unavailable'});
   let a=await p.attempt(f,'order_id',orderId);
-  if(operation==='status'){
+  if(operation==='status'||operation==='verify'){
    
    if(!a)return res.status(200).json({status:'not_started'});
+   if(operation==='verify'&&a.method==='moncash'&&p.tx.test(a.transaction_id||'')&&['pending','processing'].includes(a.state)){
+    // Sandbox only: the provider needs explicit verification; the POST's output is not settlement proof.
+    const v=await p.request(p.PROVIDER+'/payments/'+a.transaction_id+'/verify',{method:'POST',headers:p.providerHeaders(f)}).catch(()=>null);
+    const status=await p.refresh(f,a);
+    return res.status(200).json({status,method:a.method,verify_unavailable:!v?.ok});
+   }
    return res.status(200).json({status:await p.refresh(f,a),method:a.method});
   }
   if(order.payment_status==='paye')return res.status(409).json({error:'already_paid'});

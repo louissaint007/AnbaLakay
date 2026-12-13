@@ -14,7 +14,7 @@ for(const device of [{viewport:{width:1280,height:900}},devices['Pixel 5']]){
   if(u.pathname==='/api/wallet-stage-checkout'){
    if(m==='GET')return r.fulfill({json:{enabled}});
    const data=r.request().postDataJSON();calls.push(data);assert.equal(data.order_id,oid);
-   return r.fulfill({json:data.operation==='status'?{status:completed?'completed':'pending'}:{status:'pending',method:data.method,payment_url:'https://tranzak.co/commerce/pay/'+data.method}});
+   return r.fulfill({json:data.operation==='status'||data.operation==='verify'?{status:completed?'completed':'pending'}:{status:'pending',method:data.method,payment_url:'https://tranzak.co/commerce/pay/'+data.method}});
   }
   const file=path.join(root,u.pathname);if(!fs.existsSync(file))return r.fulfill({status:404,body:''});
   return r.fulfill({path:file});
@@ -27,7 +27,7 @@ for(const device of [{viewport:{width:1280,height:900}},devices['Pixel 5']]){
  await p.goto(origin+'/client.html');await nc.click();await p.waitForURL('https://tranzak.co/**/natcash');
  await p.goto(origin+'/client.html?transaction_id=unverified');await p.getByText('Paiement en attente de confirmation du prestataire.').waitFor();assert.match(await p.locator('#client-orders').textContent(),/non paye/);
  completed=true;await p.getByRole('button',{name:'Vérifier le paiement'}).click();await p.getByText('Paiement de test confirmé par Tranzak. Aucun paiement réel.').waitFor();assert.match(await p.locator('#client-orders').textContent(),/non paye/);assert.equal(await p.locator('.order-wallet input').count(),0);
- assert.deepEqual(calls.map(c=>[c.operation,c.method]),[['start','moncash'],['start','natcash'],['status','status'],['status','status']]);assert.deepEqual(errors,[]);
+ assert.deepEqual(calls.map(c=>[c.operation,c.method]),[['start','moncash'],['start','natcash'],['status','status'],['verify','verify']]);assert.deepEqual(errors,[]);
  console.log(device.viewport.width+' px : boutons inactifs sans clé, pages hébergées MonCash/NatCash et retour vérifié (prestataire simulé).');await ctx.close();
 }
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
