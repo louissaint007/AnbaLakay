@@ -12,7 +12,7 @@ async function exercise(opts={}){
  const trace=[];let ref,amount;
  global.fetch=async(url,config)=>{
   trace.push([url,config.method||'GET']);assert.equal(config.redirect,'error');
-  if(url===project+'/auth/v1/user')return Response.json({id:uid},{status:opts.invalidAuth?401:200});
+  if(url===project+'/auth/v1/user')return Response.json({id:uid,email_confirmed_at:opts.unconfirmed?null:'2026-12-01T00:00:00Z'},{status:opts.invalidAuth?401:200});
   if(url.startsWith(project+'/rest/v1/anbalakay_admins?'))return Response.json(opts.client?[]:[{user_id:uid}]);
   assert.ok(url.startsWith(gateway));assert.equal(config.headers['X-Api-Key'],'tk_test_fixture');
   if(url===gateway+'/checkout-sessions'){
@@ -34,15 +34,15 @@ async function exercise(opts={}){
  }finally{global.fetch=real;}
 }
 test('sandbox MonCash : résultat du prestataire, refus, attente et sécurité',async()=>{
- const ok=await exercise();assert.equal(ok.code,200);assert.equal(ok.body.status,'completed');assert.equal(ok.trace.length,5);assert.equal(ok.body.transaction_id,tx);
- assert.equal(ok.body.reference,(await exercise()).body.reference);
- assert.deepEqual(ok.trace.filter(x=>x[0].startsWith(project)).map(x=>x[1]),['GET','GET']);
- const ko=await exercise({scenario:'refusal'});assert.equal(ko.code,200);assert.equal(ko.body.status,'failed');assert.equal(ko.trace.length,3);
+ const ok=await exercise();assert.equal(ok.code,200);assert.equal(ok.body.status,'completed');assert.equal(ok.trace.length,4);assert.equal(ok.body.transaction_id,tx);
+ assert.equal(ok.body.reference,(await exercise({id:'aaaaaaaa-1111-4111-8111-111111111111'})).body.reference);
+ assert.deepEqual(ok.trace.filter(x=>x[0].startsWith(project)).map(x=>x[1]),['GET']);
+ const ko=await exercise({scenario:'refusal'});assert.equal(ko.code,200);assert.equal(ko.body.status,'failed');assert.equal(ko.trace.length,2);
  const pending=await exercise({pending:true});assert.equal(pending.code,202);assert.equal(pending.body.status,'processing');
  assert.equal((await exercise({inProgress:true})).code,409);
  assert.equal((await exercise({mismatch:true})).code,502);
- const live=await exercise({providerLive:true});assert.equal(live.code,502);assert.equal(live.trace.length,3);
- for(const [opt,status,count] of [[{noToken:true},401,0],[{key:'tk_live_fixture'},503,0],[{url:'https://example.test'},503,0],[{client:true},403,2],[{invalidAuth:true},401,1],[{method:'GET'},405,0],[{id:'forged'},400,0]]){
+ const live=await exercise({providerLive:true});assert.equal(live.code,502);assert.equal(live.trace.length,2);
+ for(const [opt,status,count] of [[{noToken:true},401,0],[{key:'tk_live_fixture'},503,0],[{url:'https://example.test'},503,0],[{unconfirmed:true},403,1],[{invalidAuth:true},401,1],[{method:'GET'},405,0],[{id:'forged'},400,0]]){
   const r=await exercise(opt);assert.equal(r.code,status);assert.equal(r.trace.length,count);
  }
 });

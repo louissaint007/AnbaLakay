@@ -8,10 +8,10 @@ const buttons=[...document.querySelectorAll('[data-moncash-scenario]')],notice=d
 const messages={
  sandbox_not_configured:'La clé Tranzak sandbox n’est pas configurée sur ce déploiement.',
  sandbox_provider_error:'Tranzak Sandbox a rejeté la demande. Aucun débit réel.',
- invalid_session:'Reconnecte-toi avec ton compte administrateur AnbaLakay.',
- tester_required:'Cet essai Tranzak est réservé au compte administrateur AnbaLakay.',
+ invalid_session:'Reconnecte-toi avec ton compte AnbaLakay.',
+ confirmed_account_required:'Confirme ton compte AnbaLakay avant de lancer cet essai.',
  sandbox_in_progress:'La tentative est en cours. Réessaie avec le même bouton pour la vérifier.',
- tester_check_unavailable:'Impossible de vérifier l’accès administrateur pour le moment.'
+
 };
 async function run(button){
  const scenario=button.dataset.moncashScenario;
@@ -20,7 +20,7 @@ async function run(button){
  try{
   const client=await getClient();
   const {data:{session}}=await client.auth.getSession();
-  if(!session){notice.textContent='Connecte-toi avec ton compte administrateur AnbaLakay.';login.hidden=false;return}
+  if(!session){notice.textContent='Connecte-toi avec ton compte AnbaLakay.';login.hidden=false;return}
   let attempt=sessionStorage.getItem(key);
   if(!attempt){attempt=crypto.randomUUID();sessionStorage.setItem(key,attempt)}
   const response=await fetch('/api/moncash-sandbox',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({attempt_id:attempt,scenario})});

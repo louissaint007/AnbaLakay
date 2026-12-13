@@ -1,4 +1,4 @@
-// Essai administrateur, sans commandes ni écritures Supabase.
+// Essai sur compte client confirmé, sans commandes ni écritures Supabase.
 const {createHash}=require('node:crypto');
 const PROJECT='https://pyehdtxtzsfapsgxurkn.supabase.co';
 const GATEWAY='https://api.tranzak.co/api/gateway/v1';
@@ -22,13 +22,11 @@ module.exports=async function(req,res){
   if(!userResp.ok)return res.status(401).json({error:'invalid_session'});
   const user=await userResp.json();
   if(typeof user.id!=='string'||!UUID.test(user.id))return res.status(401).json({error:'invalid_session'});
-  const roles=await request(PROJECT+'/rest/v1/anbalakay_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id),{headers:auth});
-  if(!roles.ok)return res.status(502).json({error:'tester_check_unavailable'});
-  const allowed=await roles.json();
-  if(!Array.isArray(allowed)||!allowed.some(row=>row.user_id===user.id))return res.status(403).json({error:'tester_required'});
+  if(!user.email_confirmed_at&&!user.phone_confirmed_at)return res.status(403).json({error:'confirmed_account_required'});
   // Montants de test définis côté serveur ; 1 HTG simule un refus officiel.
   const amount=scenario==='refusal'?1:500;
-  const reference='ANBA-MC-TEST-'+createHash('sha256').update(user.id+':'+attempt+':'+scenario).digest('hex').slice(0,32);
+  // Une seule session par compte, scénario et jour UTC, même après actualisation.
+  const reference='ANBA-MC-TEST-'+createHash('sha256').update(user.id+':'+new Date().toISOString().slice(0,10)+':'+scenario).digest('hex').slice(0,32);
   const make=await request(GATEWAY+'/checkout-sessions',{method:'POST',headers:{...provider,'Idempotency-Key':reference},body:JSON.stringify({amount,currency:'HTG',payment_method:'moncash',customer_name:'Test AnbaLakay',reference})});
   const session=await make.json();
   if(!make.ok){
