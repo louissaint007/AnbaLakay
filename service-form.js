@@ -3,7 +3,7 @@ document.querySelectorAll('form').forEach(form=>{
  if(!service||!custom)return;
  function sync(){
   const type=service.value;
-  const options=type==='nourriture'?[['none','Aucune']]:type==='patisserie'?[['none','Aucune'],['text','Texte sur le gâteau']]:[['text','Texte ou précisions'],['image','Visuel sur gobelet'],['none','Aucune']];
+  const options=type==='nourriture'?[['none','Aucune']]:type==='patisserie'?[['none','Aucune'],['text','Texte sur le gâteau']]:(type==='impression'?[['text','Texte ou précisions'],['image','Visuel sur gobelet'],['none','Aucune']]:[['none','Aucune'],['text','Texte ou précisions']]);
   const previous=custom.value;custom.replaceChildren(...options.map(([value,label])=>new Option(label,value)));if(options.some(([value])=>value===previous))custom.value=previous;
   if(media)media.required=type!=='impression';
   const category=form.elements.category,artwork=form.elements.artwork;
@@ -12,3 +12,5 @@ document.querySelectorAll('form').forEach(form=>{
  }
  service.addEventListener('change',sync);form.addEventListener('reset',()=>setTimeout(sync,0));sync();
 });
+
+import('./vitrine.mjs').then(async m=>m.fillServiceForms(await m.loadServices())).catch(()=>{});
