@@ -1,2 +1,3 @@
-const SUPABASE_URL = 'https://pyehdtxtzsfapsgxurkn.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_16rtaoWGUjTcyYX76_hZig_3pIp7Lib';
+// Preview branch only: AnbaLakay Sandbox, never merge this config.
+const SUPABASE_URL = 'https://yleljcpiebcwuxbwgoit.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_CZvZ6Rood8oq_pNNtzf77w_nzjwPlLR";

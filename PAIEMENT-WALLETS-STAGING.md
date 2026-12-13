@@ -1,0 +1,14 @@
+# Tranzak Sandbox : AnbaLakay
+
+Branche de pr�production seulement. Ne jamais fusionner cette configuration avec main. Le navigateur ne contient que la cl� publique du projet AnbaLakay Sandbox. Le serveur ne d�marre les portefeuilles qu'avec VERCEL_ENV=preview, un projet Supabase d�di� et une cl� tk_test_. Cette branche ne touche jamais anbalakay_orders.payment_status : le r�sultat de test est stock� dans un journal s�par�. Aucun code PIN, SMS ni t�l�phone MonCash n'est saisi chez AnbaLakay.
+
+## Pr�paration
+1. Sur Supabase, v�rifier le nom AnbaLakay Sandbox et le ref yleljcpiebcwuxbwgoit. Appliquer seulement supabase-wallet-stage.sql � cette cible. Ne rien appliquer au projet de production. Il faut des comptes et commandes de test via Supabase Auth normal, avec emails confirm�s. Un test MonCash et NatCash doit utiliser deux commandes fictives s�par�es.
+2. Sur Vercel, configurer seulement la branche dot/anbalakay-wallet-stage : ANBA_STAGE_WALLET_ENABLED=enabled, ANBA_STAGE_SUPABASE_URL=https://yleljcpiebcwuxbwgoit.supabase.co, ANBA_STAGE_SUPABASE_PUBLISHABLE_KEY (publique), ANBA_STAGE_SUPABASE_SERVICE_ROLE_KEY (secret du bac � sable), ANBA_STAGE_TRANZAK_KEY (cl� test du site d�di�), ANBA_STAGE_TRANZAK_WEBHOOK_SECRET (secret de signature du site d�di�). Red�ployer la Preview. Ne jamais renseigner ces variables dans Production. La v�rification GET /api/wallet-stage-checkout indique uniquement si la configuration est pr�te.
+3. Sur le site Tranzak r�serv� aux tests, renseigner l'alias HTTPS du d�ploiement Preview : /api/wallet-stage-webhook en callback et /client.html en retour/annulation. V�rifier avant d'enregistrer que la protection du Preview n'intercepte pas le callback. Une r�ponse m�tier 403 sans signature est attendue lorsque pr�t ; une page Vercel 401 indique un blocage externe. Ne jamais supprimer la protection du site public ni utiliser une cl� r�elle.
+
+## V�rification
+- Ouvrir une commande fictive depuis Mes commandes. Choisir chaque portefeuille sur une commande distincte. Le navigateur retourne chez AnbaLakay, mais ses param�tres ne prouvent rien.
+- Le serveur exige le propri�taire, calcule le montant depuis la commande, valide la r�ponse de cr�ation test, la r�f�rence, la monnaie HTG, la m�thode, le montant et l'identifiant. Le webhook valide HMAC sur les octets bruts et le serveur relit ensuite l'�tat rapport� par Tranzak. La v�rification manuelle fonctionne aussi si le bac � sable n'envoie pas de webhook. Pour NatCash, laisser le statut En attente si le prestataire traite encore le paiement.
+- MonCash Sandbox d�pend du simulateur du prestataire, et peut rendre sa propre page d'erreur. Ne pas substituer un faux succ�s. Ne jamais enlever le blocage tk_test_ en cas de probl�me.
+- Tests isol�s : node --test tests/wallet-stage-hosted.cjs ; node tests/wallet-stage-ledger.cjs (PGlite) ; node tests/wallet-stage-browser.cjs (Playwright/Chrome). Aucun n'�met de paiement r�seau.
