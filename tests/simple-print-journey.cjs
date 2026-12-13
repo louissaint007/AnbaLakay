@@ -47,6 +47,9 @@ await p.locator('.designer-add').click();await p.locator('#cart-dialog[open]').w
 assert.equal(await p.locator('.cart-item').count(),2);
 await p.locator('[data-quote-item]').click();await p.waitForURL('**/connexion.html');
 await p.locator('#password-email').fill('fixture@example.invalid');await p.locator('#password').fill('not-a-real-password');await p.locator('#password-form button').click();
+await p.waitForURL('**/index.html');assert.equal(await p.evaluate(()=>sessionStorage.getItem('anbalakay-quote')),null);
+assert.equal(await p.evaluate(()=>JSON.parse(sessionStorage.getItem('anbalakay-selection')).length),2);
+await p.locator('#open-cart').click();await p.locator('[data-quote-item]').click();
 await p.waitForURL('**/client.html');await p.waitForFunction(()=>document.querySelector('#products').value==='test-mug');
 const form=p.locator('#quote-form');
 assert.equal(await form.locator('[name=quantity]').inputValue(),'2');assert.match(await form.locator('[name=zone]').inputValue(),/Delmas/);
