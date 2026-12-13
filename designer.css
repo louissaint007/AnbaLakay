@@ -30,3 +30,17 @@
 .designer-mockup.is-unavailable canvas{display:none}
 .designer-views button:focus-visible,.designer-sides button:focus-visible,.designer-back-to-flat:focus-visible{outline:3px solid #0071e3;outline-offset:2px}
 @media(max-width:700px){.designer-mockup-frame{max-width:220px}}
+
+.designer-collage-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}.designer-collage-choices button{display:grid;justify-items:center;gap:7px;min-height:56px;padding:8px 4px;border:1px solid #d2d2d7;border-radius:10px;background:#fff;color:#1d1d1f;font:inherit;font-size:11px;cursor:pointer}.designer-collage-choices button[aria-pressed=true]{border-color:#0071e3;background:#edf5ff;color:#004b96}.designer-collage-choices button:focus-visible{outline:3px solid #0071e3;outline-offset:2px}.designer-collage-icon{position:relative;width:min(100%,42px);height:24px}.designer-collage-icon i{position:absolute;display:block;background:#8aa8cb;border-radius:2px}.designer-collage-icon .free{width:69%;height:72%;left:16%;top:14%;transform:rotate(-12deg)}.designer-collage-slot{position:absolute;overflow:hidden;display:grid;place-items:center}.designer-print-zone .designer-collage-slot img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center;transform:none;cursor:default}.designer-collage-slot.is-empty{border:1px dashed #62748b;color:#485a72;background:#eef4fa88;font-size:12px}.designer-print-zone.is-collage{touch-action:auto}
+
+.designer-preview-kind,.designer-orbit-buttons{display:flex;flex-wrap:wrap;gap:6px}
+.designer-preview-kind{margin-bottom:10px}
+.designer-preview-kind button,.designer-orbit-buttons button{min-height:42px;min-width:42px;padding:6px 12px;border:1px solid #cbd1db;border-radius:8px;background:#fff;color:#202c39;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.designer-preview-kind button[aria-pressed=true]{background:#12344f;color:#fff;border-color:#12344f}
+.designer-preview-kind button:disabled{opacity:.5;cursor:default}
+.designer-orbit canvas{display:block;width:min(100%,290px);height:auto;aspect-ratio:1;margin:auto;touch-action:none;cursor:grab;background:radial-gradient(ellipse 25% 8% at 50% 83%,#bac4cb,transparent 90%),radial-gradient(ellipse at 48% 35%,#fff,#e7edf0 87%);border-radius:14px}
+.designer-orbit canvas.orbit-dragging{cursor:grabbing}
+.designer-orbit-buttons{justify-content:center;margin:8px 0 12px}
+.designer-orbit p{text-align:center;color:#455564;font-size:12px;margin:7px 0}
+.designer-orbit canvas:focus-visible,.designer-preview-kind button:focus-visible,.designer-orbit-buttons button:focus-visible{outline:3px solid #0071e3;outline-offset:2px}
+@media(max-width:700px){.designer-orbit canvas{width:min(100%,215px)}}

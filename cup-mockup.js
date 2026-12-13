@@ -30,11 +30,11 @@
    queued=0;
    if(!ready||!canvas.isConnected||canvas.closest('[hidden]'))return;
    if(!base)resetPhoto();
-   const {layers,config,variant}=readState();
+   const {layers,config,variant,drawArtwork}=readState();
    if(!layers.length){out.putImageData(base,0,0);return}
    texture.width=800;texture.height=Math.round(800*config.height/config.width);
    const tw=texture.width,th=texture.height;
-   paintLayers(t,layers,tw,th);
+   if(drawArtwork)drawArtwork(t,tw,th);else paintLayers(t,layers,tw,th);
    const tex=t.getImageData(0,0,tw,th).data;
    const output=new ImageData(new Uint8ClampedArray(base.data),W,H);
    const data=output.data;
