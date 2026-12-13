@@ -28,27 +28,47 @@ function sandboxCartLines(){
   return {type,quantity:Number(line.quantity)};
  });
 }
+
+const walletNames={moncash:'MonCash',natcash:'NatCash'};
+const walletIcon='<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 6h4M11 17.5h2"/></svg>';
+const secureIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';
 function sandboxCartMarkup(){
  if(!selection.length||selection.some(item=>item.example===false))return '';
  const lines=sandboxCartLines();
  if(lines.some(x=>!Object.hasOwn(sandboxPrices,x.type)))return '';
- const total=lines.reduce((n,line)=>n+sandboxPrices[line.type]*line.quantity,0).toLocaleString('fr-FR');
- return '<div class="cart-test"><button type="button" class="button dark" id="show-cart-payment">Passer au paiement</button><section id="cart-payment" aria-labelledby="cart-payment-title" hidden><h3 id="cart-payment-title" tabindex="-1">Moyen de paiement</h3><p class="cart-sandbox-label">Sandbox · aucun débit réel</p><p>Montant test : <strong>'+total+' HTG</strong></p><p>Sur la page du prestataire, n’utilisez que des données de test.</p><div class="cart-wallet-methods"><button type="button" data-cart-wallet="moncash">MonCash</button><button type="button" data-cart-wallet="natcash">NatCash</button></div><p id="cart-payment-status" role="status" aria-live="polite"></p><a href="connexion.html" target="_blank" rel="noopener" id="cart-payment-login" hidden>Se connecter, puis revenir au panier</a></section></div>';
+ const total=lines.reduce((n,line)=>n+sandboxPrices[line.type]*line.quantity,0).toLocaleString('fr-FR')+' HTG';
+ return '<div class="cart-test"><button type="button" class="button dark" id="show-cart-payment">Passer au paiement</button><section id="cart-payment" aria-labelledby="cart-payment-title" hidden><div id="wallet-choose"><p class="wallet-kicker">ANBALAKAY · PAIEMENT</p><h3 id="cart-payment-title" tabindex="-1">Moyen de paiement</h3><p class="cart-sandbox-label">Sandbox · aucun débit réel</p><div class="cart-wallet-methods">'+Object.entries(walletNames).map(([id,name])=>'<button type="button" data-cart-wallet="'+id+'"><span class="wallet-symbol">'+walletIcon+'</span><strong>'+name+'</strong><span class="wallet-arrow" aria-hidden="true">›</span></button>').join('')+'</div></div><div id="wallet-review" class="wallet-review" hidden><button type="button" id="wallet-back">← Changer de moyen de paiement</button><div class="wallet-sheet"><header class="wallet-sheet-head"><span class="wallet-symbol">'+walletIcon+'</span><div><p class="wallet-kicker">ANBALAKAY · AVANT LE PAIEMENT</p><h3 id="wallet-review-title" tabindex="-1"></h3></div></header><dl class="wallet-summary"><div><dt>Marchand</dt><dd>AnbaLakay</dd></div><div><dt>Total de test</dt><dd>'+total+'</dd></div></dl><p class="cart-sandbox-label">Sandbox · aucun débit réel</p><div class="wallet-safety">'+secureIcon+'<p>Après avoir continué, vous quitterez AnbaLakay pour la page du prestataire. Ne saisissez jamais votre code PIN ou SMS sur AnbaLakay.</p></div><button type="button" id="wallet-next" class="button dark"></button><p id="cart-payment-status" role="status" aria-live="polite"></p><a href="connexion.html" target="_blank" rel="noopener" id="cart-payment-login" hidden>Se connecter, puis revenir au panier</a></div></div></section></div>';
 }
 function bindCartPayment(){
- const stage=document.getElementById('cart-payment'),open=document.getElementById('show-cart-payment');
+ const stage=$('#cart-payment'),open=$('#show-cart-payment');
  if(!stage||!open)return;
- open.onclick=()=>{stage.hidden=false;open.hidden=true;stage.querySelector('h3').focus()};
- const state=stage.querySelector('#cart-payment-status'),login=stage.querySelector('#cart-payment-login'),buttons=[...stage.querySelectorAll('[data-cart-wallet]')];
- for(const button of buttons)button.onclick=async()=>{
-  buttons.forEach(b=>b.disabled=true);state.textContent='Ouverture de la page de paiement…';login.hidden=true;
+ const choose=stage.querySelector('#wallet-choose'),review=stage.querySelector('#wallet-review'),title=stage.querySelector('#wallet-review-title'),back=stage.querySelector('#wallet-back');
+ const next=stage.querySelector('#wallet-next'),state=stage.querySelector('#cart-payment-status'),login=stage.querySelector('#cart-payment-login');
+ let current=null,prior=null,version=0;
+ open.onclick=()=>{stage.hidden=false;open.hidden=true;stage.querySelector('#cart-payment-title').focus()};
+ for(const button of choose.querySelectorAll('[data-cart-wallet]'))button.onclick=()=>{
+  current=button.dataset.cartWallet;if(!Object.hasOwn(walletNames,current))return;
+  prior=button;version++;state.textContent='';login.hidden=true;next.disabled=false;
+  title.textContent='Payer avec '+walletNames[current];next.textContent='Continuer vers '+walletNames[current];
+  review.dataset.method=current;choose.hidden=true;review.hidden=false;stage.setAttribute('aria-labelledby',title.id);
+  title.focus();
+ };
+ back.onclick=()=>{
+  current=null;version++;review.hidden=true;choose.hidden=false;stage.setAttribute('aria-labelledby','cart-payment-title');prior?.focus();
+ };
+ next.onclick=async()=>{
+  const method=current;if(!method||next.disabled)return;
+  const mark=++version;next.disabled=true;state.textContent='Ouverture de la page du prestataire…';login.hidden=true;
+  const active=()=>version===mark&&stage.isConnected&&cartDialog.open&&!review.hidden;
   try{
    const {openSandbox}=await import('./wallet-sandbox.mjs');
-   const result=await openSandbox(button.dataset.cartWallet,sandboxCartLines());
+   if(!active())return;
+   const result=await openSandbox(method,sandboxCartLines());
+   if(!active())return;
    if(result.url){location.assign(result.url);return}
    state.textContent=result.message;login.hidden=!result.needsLogin;
-  }catch{state.textContent='La page de paiement de test est indisponible pour le moment.'}
-  finally{buttons.forEach(b=>b.disabled=false)}
+  }catch{if(active())state.textContent='La page de paiement de test est indisponible pour le moment.'}
+  finally{if(active())next.disabled=false}
  };
 }
 function renderCart(){const known=selection.every(x=>numberPrice(x.unitPrice)!==null),subtotal=selection.reduce((sum,x)=>sum+(numberPrice(x.unitPrice)||0)*Number(x.quantity||1),0),fmt=n=>n.toLocaleString('fr-FR')+' HTG';$('#cart-content').innerHTML=`<div class="modal-body"><div class="eyebrow"><span></span> VOS ENVIES</div><h2>Mon <em>panier.</em></h2><p>Vérifiez vos articles avant la demande de devis.</p>${selection.length?selection.map((x,i)=>`<div class="cart-item"><span class="cart-thumb" data-cart-thumb="${i}" aria-hidden="true"></span><span class="cart-item-info"><b>${escapeHtml(x.name)}</b><br><small>Quantité : ${escapeHtml(x.quantity)} · ${escapeHtml(x.zone||'Zone à préciser')}${x.artworkId?' · Visuel ajouté':''} · ${x.fulfilment==='delivery'?'Livraison à confirmer':'Retrait'}</small><br><small>${numberPrice(x.unitPrice)?escapeHtml(fmt(numberPrice(x.unitPrice)))+' / unité · '+escapeHtml(fmt(numberPrice(x.unitPrice)*Number(x.quantity))):'Prix à confirmer'}</small></span><div class="cart-item-actions">${x.id&&!x.example?`<button type="button" data-quote-item="${i}" aria-label="Demander un devis : ${escapeHtml(x.name)}">Demander un devis</button>`:'<small>Modèle de démonstration</small>'}<button type="button" data-remove="${i}">Retirer</button></div></div>`).join(''):'<div class="empty">Votre panier est vide pour le moment. Découvrez nos créations et ajoutez vos idées.</div>'}${selection.length?`<div class="cart-total"><span>Sous-total indicatif</span><strong>${known?escapeHtml(fmt(subtotal)):'À confirmer'}</strong></div><p class="cart-note">Livraison : retrait ou tarif à confirmer selon le produit, le partenaire et la destination.</p>`:''}${selection.some(x=>x.id&&!x.example)?'<p class="cart-note">Chaque article disponible a sa propre demande de devis.</p>':selection.length?'<p class="cart-note">Les modèles de démonstration ne peuvent pas encore être commandés.</p>':''}${sandboxCartMarkup()}<button class="button dark" id="continue">Continuer à découvrir</button></div>`;document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const removed=selection.splice(Number(b.dataset.remove),1)[0];if(removed?.artworkId)window.anbaArtwork?.remove(removed.artworkId).catch(()=>{});$('#count').textContent=selection.length;saveSelection();renderCart()});$('#continue').onclick=()=>cartDialog.close();document.querySelectorAll('[data-quote-item]').forEach(button=>button.onclick=()=>{const selected=selection[Number(button.dataset.quoteItem)];if(!selected?.id||selected.example)return;sessionStorage.setItem('anbalakay-quote',JSON.stringify(selected));location.href='client.html'});updateCartThumbnails();bindCartPayment()}function bindServices(){document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{activeService=b.textContent.trim();activeSlug=b.dataset.filterSlug||'impression';document.querySelectorAll('[data-filter]').forEach(x=>{const selected=x===b;x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected))});render()})}bindServices();document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$('#open-cart').onclick=()=>{renderCart();cartDialog.showModal()};render();
