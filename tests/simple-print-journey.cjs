@@ -49,7 +49,9 @@ await p.locator('[data-quote-item]').click();await p.waitForURL('**/connexion.ht
 await p.locator('#password-email').fill('fixture@example.invalid');await p.locator('#password').fill('not-a-real-password');await p.locator('#password-form button').click();
 await p.waitForURL('**/index.html');assert.equal(await p.evaluate(()=>sessionStorage.getItem('anbalakay-quote')),null);
 assert.equal(await p.evaluate(()=>JSON.parse(sessionStorage.getItem('anbalakay-selection')).length),2);
-await p.locator('#open-cart').click();await p.locator('[data-quote-item]').click();
+await p.getByRole('button',{name:'Retrouver mon panier'}).waitFor();
+assert.equal(await p.locator('#cart-dialog').evaluate(d=>d.open),false);
+await p.getByRole('button',{name:'Retrouver mon panier'}).click();await p.locator('[data-quote-item]').click();
 await p.waitForURL('**/client.html');await p.waitForFunction(()=>document.querySelector('#products').value==='test-mug');
 const form=p.locator('#quote-form');
 assert.equal(await form.locator('[name=quantity]').inputValue(),'2');assert.match(await form.locator('[name=zone]').inputValue(),/Delmas/);
@@ -62,6 +64,6 @@ console.log(name+' PASS : PVC, zoom/déplacement, un seul visuel, aperçu tasse/
 await p.close();
 }
 const normal=await b.newPage();await normal.route('**/*',r=>r.request().url().includes('supabase-js')?r.fulfill({contentType:'text/javascript',body:sdk}):r.request().url().startsWith(base)?r.continue():r.abort());
-await normal.goto(base+'connexion.html');await normal.locator('#password-email').fill('fixture@example.invalid');await normal.locator('#password').fill('not-a-real-password');await normal.locator('#password-form button').click();await normal.waitForURL('**/index.html');console.log('PASS : connexion normale sans devis conserve l’accueil');
+await normal.goto(base+'connexion.html');await normal.locator('#password-email').fill('fixture@example.invalid');await normal.locator('#password').fill('not-a-real-password');await normal.locator('#password-form button').click();await normal.waitForURL('**/index.html');assert.equal(await normal.locator('#cart-return-notice').isVisible(),false);console.log('PASS : connexion normale sans devis conserve l’accueil');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
 })();

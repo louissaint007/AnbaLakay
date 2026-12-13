@@ -37,7 +37,7 @@ function sandboxCartMarkup(){
  const lines=sandboxCartLines();
  if(lines.some(x=>!Object.hasOwn(sandboxPrices,x.type)))return '';
  const total=lines.reduce((n,line)=>n+sandboxPrices[line.type]*line.quantity,0).toLocaleString('fr-FR')+' HTG';
- return '<div class="cart-test"><button type="button" class="button dark" id="show-cart-payment">Passer au paiement</button><section id="cart-payment" aria-labelledby="cart-payment-title" hidden><div id="wallet-choose"><p class="wallet-kicker">ANBALAKAY · PAIEMENT</p><h3 id="cart-payment-title" tabindex="-1">Moyen de paiement</h3><p class="cart-sandbox-label">Sandbox · aucun débit réel</p><div class="cart-wallet-methods">'+Object.entries(walletNames).map(([id,name])=>'<button type="button" data-cart-wallet="'+id+'"><span class="wallet-symbol">'+walletIcon+'</span><strong>'+name+'</strong><span class="wallet-arrow" aria-hidden="true">›</span></button>').join('')+'</div></div><div id="wallet-review" class="wallet-review" hidden><button type="button" id="wallet-back">← Changer de moyen de paiement</button><div class="wallet-sheet"><header class="wallet-sheet-head"><span class="wallet-symbol">'+walletIcon+'</span><div><p class="wallet-kicker">ANBALAKAY · AVANT LE PAIEMENT</p><h3 id="wallet-review-title" tabindex="-1"></h3></div></header><dl class="wallet-summary"><div><dt>Marchand</dt><dd>AnbaLakay</dd></div><div><dt>Total de test</dt><dd>'+total+'</dd></div></dl><p class="cart-sandbox-label">Sandbox · aucun débit réel</p><div class="wallet-safety">'+secureIcon+'<p>Après avoir continué, vous quitterez AnbaLakay pour la page du prestataire. Ne saisissez jamais votre code PIN ou SMS sur AnbaLakay.</p></div><button type="button" id="wallet-next" class="button dark"></button><p id="cart-payment-status" role="status" aria-live="polite"></p><a href="connexion.html" target="_blank" rel="noopener" id="cart-payment-login" hidden>Se connecter, puis revenir au panier</a></div></div></section></div>';
+ return '<div class="cart-test"><button type="button" class="button dark" id="show-cart-payment">Passer au paiement</button><section id="cart-payment" aria-labelledby="cart-payment-title" hidden><div id="wallet-choose"><p class="wallet-kicker">ANBALAKAY · PAIEMENT</p><h3 id="cart-payment-title" tabindex="-1">Moyen de paiement</h3><p class="cart-sandbox-label">Sandbox · aucun débit réel</p><div class="cart-wallet-methods">'+Object.entries(walletNames).map(([id,name])=>'<button type="button" data-cart-wallet="'+id+'"><span class="wallet-symbol">'+walletIcon+'</span><strong>'+name+'</strong><span class="wallet-arrow" aria-hidden="true">›</span></button>').join('')+'</div></div><div id="wallet-review" class="wallet-review" hidden><button type="button" id="wallet-back">← Changer de moyen de paiement</button><div class="wallet-sheet"><header class="wallet-sheet-head"><span class="wallet-symbol">'+walletIcon+'</span><div><p class="wallet-kicker">ANBALAKAY · AVANT LE PAIEMENT</p><h3 id="wallet-review-title" tabindex="-1"></h3></div></header><dl class="wallet-summary"><div><dt>Marchand</dt><dd>AnbaLakay</dd></div><div><dt>Total de test</dt><dd>'+total+'</dd></div></dl><p class="cart-sandbox-label">Sandbox · aucun débit réel</p><div class="wallet-safety">'+secureIcon+'<p>Après avoir continué, vous quitterez AnbaLakay pour la page du prestataire. Ne saisissez jamais votre code PIN ou SMS sur AnbaLakay. À votre retour, aucune commande réelle ni aucun paiement réel ne sera enregistré.</p></div><button type="button" id="wallet-next" class="button dark"></button><p id="cart-payment-status" role="status" aria-live="polite"></p><a href="connexion.html" target="_blank" rel="noopener" id="cart-payment-login" hidden>Se connecter, puis revenir au panier</a></div></div></section></div>';
 }
 function bindCartPayment(){
  const stage=$('#cart-payment'),open=$('#show-cart-payment');
@@ -103,3 +103,13 @@ import('./vitrine.mjs').then(async mod=>{
 
 window.addCustomizedItem=function(item){item.unitPrice=numberPrice(item.unitPrice);selection.push(item);saveSelection();$('#count').textContent=selection.length;renderCart();cartDialog.showModal()};
 $('#count').textContent=selection.length;
+
+try{
+ if(sessionStorage.getItem('anbalakay-cart-return')==='ready'){
+  sessionStorage.removeItem('anbalakay-cart-return');
+  if(selection.some(item=>item.id&&!item.example)){
+   const notice=$('#cart-return-notice');notice.hidden=false;
+   notice.querySelector('button').onclick=()=>$('#open-cart').click();
+  }
+ }
+}catch{}

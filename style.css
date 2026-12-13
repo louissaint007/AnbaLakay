@@ -91,3 +91,5 @@ header #open-cart #count{font-variant-numeric:tabular-nums;margin:0}
 #wallet-next{display:flex;justify-content:center;width:100%;min-height:44px}
 #wallet-back:focus-visible,#wallet-next:focus-visible{outline:2px solid #0066cc;outline-offset:2px}
 @media(max-width:360px){.wallet-arrow{display:none}.wallet-sheet{padding:9px}.wallet-sheet-head .wallet-symbol{width:34px;height:34px}.cart-wallet-methods button{font-size:12px}}
+
+#cart-return-notice[hidden]{display:none}#cart-return-notice{background:#eef3ed;border-bottom:1px solid #d1dfd3;color:#203c32}#cart-return-notice .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:10px}#cart-return-notice p{font-size:.875rem;margin:0}#cart-return-notice button{color:#173529;background:#fff;border:1px solid #779286;border-radius:999px;padding:8px 14px;min-height:44px;font:inherit;font-size:.875rem;font-weight:700;cursor:pointer}#cart-return-notice button:focus-visible{outline:2px solid #173529;outline-offset:2px}
