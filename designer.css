@@ -17,3 +17,16 @@
 .designer-guides span{position:absolute;inset-block:0;border-left:1px dashed #4d5b70b3}
 .designer-preview-caption a{color:#185089;text-decoration:underline}
 .designer-dialog [hidden]{display:none!important}
+
+.designer-views,.designer-sides{display:flex;gap:5px;flex-wrap:wrap}
+.designer-views{margin-bottom:14px}
+.designer-views button,.designer-sides button,.designer-back-to-flat{min-height:44px;padding:6px 12px;border:1px solid #cbd1db;border-radius:8px;background:white;color:#232b3a;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.designer-views button[aria-pressed=true],.designer-sides button[aria-pressed=true]{background:#12344f;color:white;border-color:#12344f}
+.designer-mockup-frame{max-width:300px;aspect-ratio:1;margin-inline:auto;background:#f1f1f1;border-radius:14px;overflow:hidden}
+.designer-mockup-frame canvas{display:block;width:100%;height:auto}
+.designer-mockup-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:12px}
+.designer-mockup-error{display:none;margin:16px;color:#474f5a}
+.designer-mockup.is-unavailable .designer-mockup-error{display:block}
+.designer-mockup.is-unavailable canvas{display:none}
+.designer-views button:focus-visible,.designer-sides button:focus-visible,.designer-back-to-flat:focus-visible{outline:3px solid #0071e3;outline-offset:2px}
+@media(max-width:700px){.designer-mockup-frame{max-width:220px}}
