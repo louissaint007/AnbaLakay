@@ -30,6 +30,7 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  insert into public.anbalakay_services values('impression',true);
  insert into public.anbalakay_products values('${offer}','${p}','Copie A4',25,true,false,'impression',1);`);
  await db.exec(readFileSync('supabase/migrations/20261214175500_anbalakay_a4_direct_orders.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261214180000_anbalakay_a4_no_legacy_quote.sql','utf8'));
  const file=(owner,i)=>owner+'/f0000000-0000-4000-8000-'+String(i).padStart(12,'0')+'.png';
  const id=(i)=>'aa000000-0000-4000-8000-'+String(i).padStart(12,'0');
  for(const [u,i] of [[a,1],[a,2],[a,3],[b,2],[b,3],[b,4]]) await db.query("insert into storage.objects(bucket_id,name,metadata) values('anbalakay-quote-artwork',$1,'{\"size\": 150, \"mimetype\": \"image/png\"}')",[file(u,i)]);
@@ -39,6 +40,7 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  await login(null); assert.equal((await rpc('checkout_info')).enabled,false); await assert.rejects(()=>place(a,1,1),/permission denied/);
  await login(); await db.exec(`update private.anbalakay_a4_configuration set enabled=true,pilot_only=false,pilot_user='${a}';
  insert into private.anbalakay_a4_routes values('Delmas','${q}',1)`);
+ await assert.rejects(()=>db.query("insert into public.anbalakay_quotes(product_id,quantity) values($1,1)",[offer]),/commande directe/);
  await login(null); assert.equal((await rpc('checkout_info')).product.minimum_minor,75000);
  await login(a); assert.equal((await rpc('checkout_info')).product.minimum_minor,2500);
  await assert.rejects(()=>place(a,1,1,file(b,2)),/PNG/);
