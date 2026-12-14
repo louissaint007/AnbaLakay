@@ -112,7 +112,7 @@ async function browserJourney(db,login,rpc) {
  }
  try {
    const buyer=await setup(a),shop=await setup(s,true),unassigned=await setup(t,true);
-   await buyer.goto(origin+'/#collections'); await buyer.getByRole('link',{name:'Commander une impression A4'}).click();
+   await buyer.goto(origin+'/#collections'); await buyer.getByRole('link',{name:/Commander ou suivre une impression A4/}).click();
    await buyer.locator('#a4-order-form').waitFor(); await buyer.locator('[name=zone]').selectOption('Lalue');
    await buyer.locator('[name=instructions]').fill('Contrôle de bout en bout');
    const png=await buyer.evaluate(()=>{const c=document.createElement('canvas');c.width=48;c.height=48;c.getContext('2d').fillRect(0,0,48,48);return c.toDataURL().split(',')[1]});
@@ -122,7 +122,7 @@ async function browserJourney(db,login,rpc) {
    await unassigned.goto(origin+'/partner.html');await unassigned.locator('#seller-direct-orders [role=status]').getByText(/commande\(s\) directe/).waitFor(); assert.equal(await unassigned.getByText('Contrôle de bout en bout',{exact:true}).count(),0);
    await shop.goto(origin+'/partner.html'); const row=shop.locator('#seller-direct-orders .row').filter({hasText:'Contrôle de bout en bout'});await row.getByRole('button',{name:'Ouvrir le fichier'}).click();await row.getByRole('link',{name:'Télécharger le fichier'}).waitFor();await row.getByRole('button',{name:'Accepter la commande'}).click();
    await row.getByText('Acceptée, en attente du paiement',{exact:true}).waitFor();
-   await buyer.getByRole('button',{name:'Actualiser le statut'}).click(); await buyer.locator('#a4-order-state').getByText(/a accepté/).waitFor();
+   await buyer.getByRole('button',{name:'Vérifier le statut'}).click(); await buyer.locator('#a4-order-state').getByText(/a accepté/).waitFor();
    assert.equal(await buyer.locator('#a4-wallet').isVisible(),false);
    console.log('PASS integrated Chromium mobile buyer → real migration on isolated Postgres → assigned shop desktop opens file and accepts → same buyer sees acceptance (no charge).');
  } finally {await browser.close();}

@@ -22,13 +22,13 @@ for(const cfg of [{viewport:{width:1280,height:900}},devices['Pixel 5']]){
    const data=u.pathname.endsWith('anbalakay_services')?[{slug:'impression',label:'Impression',active:true}]:u.pathname.endsWith('anbalakay_products')?[{id:product,name:'Ancien devis A4',artwork:'mug',price_htg:25,is_example:false,service_type:'impression',customization_type:'none'},{id:'44444444-4444-4444-8444-444444444444',name:'Autre produit',artwork:'shirt',price_htg:700,is_example:false,service_type:'impression',customization_type:'none'}]:[];
    return r.fulfill({json:data,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
   }
-  if(u.origin===origin&&u.pathname==='/api/wallet-live-pilot')return r.fulfill({json:{order_id:order,mode:'live',amount:25,currency:'HTG',state:'ready'}});
+  if(u.origin===origin&&u.pathname==='/api/wallet-live-pilot')return r.fulfill({json:{order_id:order,mode:'live',method:'moncash',amount:25,currency:'HTG',state:'ready'}});
   if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
   const loc=path.join(fileRoot,u.pathname==='/'?'index.html':u.pathname);
   if(!fs.existsSync(loc))return r.fulfill({status:404,body:''});return r.fulfill({path:loc});
  });
  await p.goto(origin+'/#collections');
- const cta=p.getByRole('link',{name:'Commander une impression A4'});await cta.waitFor();
+ const cta=p.getByRole('link',{name:/Commander ou suivre une impression A4/});await cta.waitFor();
  await p.getByText('Autre produit',{exact:true}).waitFor();assert.equal(await p.getByText('Ancien devis A4',{exact:true}).count(),0);
  await cta.click();await p.locator('#a4-login').waitFor();await p.locator('#a4-login [name=email]').fill('fixture@example.invalid');await p.locator('#a4-login [name=password]').fill('test-not-real');await p.locator('#a4-login button').click();await p.locator('#a4-order-form').waitFor();
  assert.equal(await p.locator('[name=quantity]').inputValue(),'30');await p.locator('[name=quantity]').fill('29');assert(await p.locator('#a4-submit').isDisabled());
@@ -38,14 +38,14 @@ for(const cfg of [{viewport:{width:1280,height:900}},devices['Pixel 5']]){
  await p.locator('#a4-submit').click();await p.getByText(/l’envoi de la commande n’a pas été confirmé/i).waitFor();
  await p.reload();await p.getByRole('button',{name:'Vérifier et reprendre l’envoi'}).click();
  await p.getByText(/Commande reçue/).first().waitFor();assert.deepEqual(requests[0],requests[1]);assert.equal(uploads.length,1);assert.equal(uploads[0][0],'anbalakay-quote-artwork');assert.equal(uploads[0][2],'image/png');assert.equal(requests[1].p_zone,'Lalue');
- assert.equal(await p.locator('#a4-wallet').isVisible(),false);sw='ready_to_pay';pay=true;await p.getByRole('button',{name:'Actualiser le statut'}).click();
- await p.getByText(/paiement en ligne n’est pas ouvert/).waitFor();assert.equal(await p.locator('#a4-wallet').isVisible(),false);
+ assert.equal(await p.locator('#a4-wallet').isVisible(),false);sw='ready_to_pay';pay=false;await p.getByRole('button',{name:'Vérifier le statut'}).click();
+ await p.getByText(/paiement en ligne n’est pas disponible/).waitFor();assert.equal(await p.locator('#a4-wallet').isVisible(),false);
  await p.reload();await p.getByText('Mes impressions A4',{exact:true}).waitFor();
- sw='paid';await p.getByRole('button',{name:'Actualiser le statut'}).click();await p.getByText('Paiement confirmé par AnbaLakay.',{exact:true}).first().waitFor();
+ sw='paid';await p.getByRole('button',{name:'Vérifier le statut'}).click();await p.getByText('Paiement confirmé par AnbaLakay.',{exact:true}).first().waitFor();
  await p.evaluate(()=>sessionStorage.removeItem('anba-a4-current-order')); current=null; pilot=true; sw='awaiting_partner';pay=false;await p.reload();await p.locator('#a4-submit').waitFor();assert.equal(await p.locator('[name=quantity]').inputValue(),'1');
  await p.locator('[name=zone]').selectOption('Delmas');await p.locator('input[type=file]').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await p.locator('#a4-submit').click();await p.getByText(/Commande reçue/).first().waitFor();
- sw='ready_to_pay';pay=true;await p.getByRole('button',{name:'Actualiser le statut'}).click();await p.locator('#a4-wallet').waitFor();assert.equal(await p.locator('#a4-wallet').getAttribute('href'),'/paiement-pilote.html');assert.equal(p.url(),origin+'/impression-a4.html');
- await p.goto(origin+'/#collections');enabled=false;await p.reload();await p.getByText('Autre produit',{exact:true}).waitFor();assert.equal(await p.getByRole('link',{name:'Commander une impression A4'}).isVisible(),false);assert.equal(await p.getByText('Ancien devis A4',{exact:true}).count(),1);assert.deepEqual(errors,[]);
+ sw='ready_to_pay';pay=true;await p.getByRole('button',{name:'Vérifier le statut'}).click();await p.locator('#a4-wallet').waitFor();assert.match(await p.locator('#a4-wallet').textContent(),/MonCash/);assert.equal(p.url(),origin+'/impression-a4.html');
+ await p.goto(origin+'/#collections');enabled=false;await p.reload();await p.getByText('Autre produit',{exact:true}).waitFor();assert.equal(await p.getByRole('link',{name:/Commander ou suivre une impression A4/}).isVisible(),false);assert.equal(await p.getByText('Ancien devis A4',{exact:true}).count(),1);assert.deepEqual(errors,[]);
  console.log(cfg.viewport.width+' px : boutique A4, connexion, minimum public/pilote, PNG privé, reprise sans doublon, historique, état serveur et consentement de paiement séparé');
  await p.close();
 }
