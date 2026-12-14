@@ -7,7 +7,7 @@ function failure(message,code){return Object.assign(new Error(message),{code});}
 const hasId=id=>typeof id==='string'&&UUID.test(id);
 const prefix=(owner,id)=>owner+'/'+id+'/';
 export function makePrintPreviews(client){
- const files=client.storage.from(bucket);
+ const files=()=>client.storage.from(bucket);
  async function user(){
   const {data,error}=await client.auth.getUser();
   if(!data?.user || error || data.user.is_anonymous || !hasId(data.user.id))throw failure('Connectez-vous pour enregistrer ou ouvrir un aperçu.','auth_required');
@@ -15,7 +15,7 @@ export function makePrintPreviews(client){
  }
  async function removeFor(owner,id){
   const base=prefix(owner,id);
-  const gone=await files.remove([base+'source.png',base+'preview.png']);
+  const gone=await files().remove([base+'source.png',base+'preview.png']);
   if(gone.error)throw failure('Impossible de supprimer les images pour le moment.');
   const row=await client.from(table).delete().eq('id',id).eq('user_id',owner);
   if(row.error)throw failure('Impossible de retirer cet aperçu pour le moment.');
@@ -44,7 +44,7 @@ export function makePrintPreviews(client){
    }
    const id=begin.data, base=prefix(owner,id), opts={contentType:'image/png',cacheControl:'0',upsert:false};
    try{
-    const results=await Promise.allSettled([files.upload(base+'source.png',source,opts),files.upload(base+'preview.png',preview,opts)]);
+    const results=await Promise.allSettled([files().upload(base+'source.png',source,opts),files().upload(base+'preview.png',preview,opts)]);
     if(results.some(x=>x.status!=='fulfilled'||x.value.error))throw Error('upload');
    }catch{
     await removeFor(owner,id).catch(()=>{});
@@ -66,7 +66,7 @@ export function makePrintPreviews(client){
    const safe=data.filter(x=>hasId(x.id)&&x.user_id===owner), ready=safe.filter(x=>x.ready);
    let urls=new Map();
    if(ready.length){
-    const signed=await files.createSignedUrls(ready.map(x=>prefix(owner,x.id)+'preview.png'),300).catch(()=>null);
+    const signed=await files().createSignedUrls(ready.map(x=>prefix(owner,x.id)+'preview.png'),300).catch(()=>null);
     urls=new Map((signed?.data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]));
    }
    return safe.map(x=>({...x,url:urls.get(prefix(owner,x.id)+'preview.png')||null}));
@@ -76,7 +76,7 @@ export function makePrintPreviews(client){
    const {id:owner}=await user();
    const row=await client.from(table).select(fields).eq('id',id).eq('user_id',owner).eq('ready',true).maybeSingle();
    if(row.error||!row.data||row.data.user_id!==owner)throw failure('Cet aperçu est introuvable dans ce compte.');
-   const src=await files.download(prefix(owner,id)+'source.png');
+   const src=await files().download(prefix(owner,id)+'source.png');
    if(src.error||!(src.data instanceof Blob)||src.data.size<1||src.data.size>maxPNG)throw failure('Impossible d’ouvrir le fichier. Réessayez dans un instant.');
    return {...row.data,source:src.data};
   },

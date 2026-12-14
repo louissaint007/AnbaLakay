@@ -172,6 +172,12 @@ async function init(){
   }
   login.hidden=true;$('a4-switch').hidden=false;
   const saved=get(orderKey);pending=saved?.owner===user.id&&ids.test(saved.id||'')?saved:null;
+  const requested=new URLSearchParams(location.search).get('commande');
+  if(requested&&ids.test(requested)){
+   const r=await c.rpc('anbalakay_a4_order_status',{p_order_id:requested});
+   if(!r.error&&validOrder(r.data)){show(r.data);msg.textContent='';void historyList();return}
+   msg.textContent='Cette impression n’est pas accessible depuis ce compte.';await historyList();return;
+  }
   const remembered=get(activeKey);
   if(remembered?.owner===user.id&&ids.test(remembered.id||'')){
    const r=await c.rpc('anbalakay_a4_order_status',{p_order_id:remembered.id});
