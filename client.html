@@ -2,13 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mon espace — AnbaLakay</title>
 <meta name="theme-color" content="#f5f5f7">
 <link rel="stylesheet" href="dashboard.css">
-<link rel="stylesheet" href="compte-ui.css?v=3">
+<link rel="stylesheet" href="compte-ui.css?v=name-1">
 <link rel="stylesheet" href="account-footer.css?v=1">
 <link rel="stylesheet" href="print-previews.css?v=2">
+<link rel="stylesheet" href="order-cards.css?v=1">
 </head>
 <body class="auth-pending account-ui account-history">
 <a class="account-skip" href="#account-content">Aller au contenu</a>
@@ -83,13 +85,24 @@
 <summary>Mes paramètres</summary>
 <div class="account-settings-body">
 <h2>Mes coordonnées</h2>
+<section class="account-name-card" aria-labelledby="birth-name-title">
+<h3 id="birth-name-title">Nom de naissance</h3>
+<p class="muted" id="birth-name-help">Saisissez votre nom de naissance. Après chaque enregistrement, attendez 30 jours avant de le modifier.</p>
+<div id="birth-name-state" role="status">Vérification du nom…</div>
+<button id="retry-birth-name" type="button" class="button secondary" hidden>Réessayer</button>
+<button id="edit-birth-name" type="button" class="button secondary" hidden>Modifier mon nom de naissance</button>
+<form id="birth-name-form" class="profile-form" hidden>
+<label for="birth-name">Votre nom de naissance</label>
+<input id="birth-name" name="birth_name" type="text" required minlength="2" maxlength="120" autocomplete="name" placeholder="Nom de naissance · 30 j" aria-describedby="birth-name-help birth-name-message">
+<div class="account-name-actions"><button class="button" type="submit">Enregistrer mon nom de naissance</button><button class="button secondary" id="cancel-birth-name" type="button" hidden>Annuler</button></div>
+</form>
+<p id="birth-name-message" role="status" class="account-name-message"></p>
+</section>
 <div id="notice" class="notice-box" role="status"></div>
 <form id="details-form" class="profile-form">
-<label>Nom complet<input name="full_name" maxlength="120" autocomplete="name">
-</label>
 <label>Téléphone<input name="phone" maxlength="40" type="tel" autocomplete="tel">
 </label>
-<button class="button" type="submit">Enregistrer mes informations</button>
+<button class="button" type="submit">Enregistrer mon téléphone</button>
 </form>
 <details class="account-profile-details">
 <summary>Informations du compte</summary>
@@ -110,7 +123,7 @@
 </script>
 <script src="artwork-store.js?v=2">
 </script>
-<script type="module" src="client.js?v=mon-espace-2">
+<script type="module" src="client.js?v=mon-espace-20261214-4">
 </script>
 <script type="module" src="print-previews-page.mjs?v=1"></script>
 <script defer src="account-footer.js?v=1"></script>
