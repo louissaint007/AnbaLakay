@@ -118,7 +118,7 @@
   const previewOnly=item.example!==false&&!['localhost','127.0.0.1'].includes(location.hostname);
   let variant=isCup?'40':kind;
   const config=()=>formats[variant];
-  root.innerHTML='<div class="designer-shell '+(isPVC?'designer-model-pvc':'')+'"><header class="designer-header"><div><span>STUDIO DE PERSONNALISATION</span><h2>'+esc(item.name)+'</h2><p>Ajoutez un visuel et ajustez son placement.</p></div><button type="button" class="designer-close" aria-label="Fermer">×</button></header><div class="designer-layout"><section class="designer-preview" aria-label="Personnalisation du produit">'+
+  root.innerHTML='<div class="designer-shell '+(isPVC?'designer-model-pvc':'')+'"><header class="designer-header"><div><span>STUDIO DE PERSONNALISATION</span><h2>'+esc(item.name)+'</h2><p>'+(previewOnly?'Modèle de démonstration. Essayez votre image, sans commande.':'Ajoutez un visuel et ajustez son placement.')+'</p></div><button type="button" class="designer-close" aria-label="Fermer">×</button></header><div class="designer-layout"><section class="designer-preview" aria-label="Personnalisation du produit">'+
   (!isPVC?'<div class="designer-views" role="group" aria-label="Vue du visuel"><button type="button" data-design-mode="flat" aria-pressed="true">Placement</button><button type="button" data-design-mode="product" aria-pressed="false">Aperçu sur '+(isCup?'le gobelet':'la tasse')+'</button></div>':'')+
   '<div id="designer-flat"><div class="designer-template-head"><div><strong>'+(isPVC?'Face du tableau PVC, sans cadre':"Surface d’impression indicative")+'</strong></div>'+
   (isCup?'<label>Format du gobelet<select id="designer-variant"><option value="40">40 oz</option><option value="25">25 oz</option></select></label>':'')+
