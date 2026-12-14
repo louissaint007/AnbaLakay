@@ -3,15 +3,17 @@ const recoveryLink=new URLSearchParams(location.hash.slice(1)).get('type')==='re
 const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const message=document.querySelector('#message');
 const loginPasswordError=document.querySelector('#login-password-error');
-function clearLoginPasswordError(){loginPasswordError.textContent=''}
+const passwordInput=document.querySelector('#password');
+function clearLoginPasswordError(){loginPasswordError.textContent='';passwordInput.removeAttribute('aria-invalid')}
 document.querySelector('#login-panel').addEventListener('submit',clearLoginPasswordError,true);
 document.querySelector('#password-form').addEventListener('input',clearLoginPasswordError);
 const tabLogin=document.querySelector('#tab-login'),tabSignup=document.querySelector('#tab-signup');
-function showTab(signup){clearLoginPasswordError();tabLogin.setAttribute('aria-selected',String(!signup));tabSignup.setAttribute('aria-selected',String(signup));document.querySelector('#login-panel').hidden=signup;document.querySelector('#signup-panel').hidden=!signup;message.textContent=''}
+function showTab(signup){clearLoginPasswordError();tabLogin.setAttribute('aria-selected',String(!signup));tabSignup.setAttribute('aria-selected',String(signup));tabLogin.tabIndex=signup?-1:0;tabSignup.tabIndex=signup?0:-1;document.querySelector('#login-panel').hidden=signup;document.querySelector('#signup-panel').hidden=!signup;message.textContent=''}
 tabLogin.addEventListener('click',()=>showTab(false));tabSignup.addEventListener('click',()=>showTab(true));
+document.querySelector('.tabs').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const signup=event.key==='End'||(event.key!=='Home'&&event.target===tabLogin);showTab(signup);(signup?tabSignup:tabLogin).focus()});
 async function route(user){const {data,error}=await client.from('anbalakay_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(error){message.textContent='Impossible de vérifier votre compte. Réessayez.';return}if(data){location.replace('espaces.html');return}const partner=await client.from('anbalakay_partner_members').select('partner_id').eq('user_id',user.id).maybeSingle();if(partner.error){message.textContent='Impossible de vérifier votre compte.';return}location.replace(partner.data?'partner.html':'index.html')}
 const form=document.querySelector('#login-form');form.addEventListener('submit',async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;message.textContent='Envoi du lien…';try{const {error}=await client.auth.signInWithOtp({email:document.querySelector('#email').value.trim(),options:{shouldCreateUser:false,emailRedirectTo:new URL('connexion.html',location.href).href}});if(error)throw error;message.textContent='Si le compte existe, un lien de connexion a été envoyé. Consultez votre messagerie.'}catch{message.textContent='Le lien n’a pas pu être envoyé. Vérifiez votre adresse et réessayez.'}finally{btn.disabled=false}});
-document.querySelector('#password-form').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;message.textContent='Connexion…';try{const {data,error}=await client.auth.signInWithPassword({email:document.querySelector('#password-email').value.trim(),password:document.querySelector('#password').value});if(error)throw error;await route(data.user)}catch{message.textContent='';loginPasswordError.textContent='Adresse ou mot de passe incorrect.'}finally{b.disabled=false}});
+document.querySelector('#password-form').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;message.textContent='Connexion…';try{const {data,error}=await client.auth.signInWithPassword({email:document.querySelector('#password-email').value.trim(),password:document.querySelector('#password').value});if(error)throw error;await route(data.user)}catch{message.textContent='';loginPasswordError.textContent='Adresse ou mot de passe incorrect.';passwordInput.setAttribute('aria-invalid','true');passwordInput.focus()}finally{b.disabled=false}});
 const signupPassword=document.querySelector('#signup-password'),signupConfirm=document.querySelector('#signup-confirm'),signupPasswordError=document.querySelector('#signup-password-error');
 function clearSignupPasswordError(){signupPasswordError.textContent='';signupConfirm.removeAttribute('aria-invalid')}
 signupPassword.addEventListener('input',clearSignupPasswordError);
@@ -21,6 +23,9 @@ const recoveryRequest=document.querySelector('#recovery-request');
 const recoveryForm=document.querySelector('#recovery-form');
 const recoveryPanel=document.querySelector('#recovery-panel');
 let recoveryUserId=null;
+const recoveryConfirm=document.querySelector('#recovery-confirm'),recoveryError=document.querySelector('#recovery-password-error');
+function clearRecoveryError(){recoveryError.textContent='';recoveryConfirm.removeAttribute('aria-invalid')}
+recoveryForm.addEventListener('input',clearRecoveryError);
 const genericRecovery='Si un compte correspond à cette adresse, vous recevrez un lien. Consultez votre messagerie.';
 recoveryRequest.addEventListener('submit',async e=>{
   e.preventDefault();
@@ -49,7 +54,8 @@ recoveryForm.addEventListener('submit',async e=>{
   e.preventDefault();
   if(!recoveryUserId||recoveryPanel.hidden)return;
   const pass=document.querySelector('#recovery-password'),confirm=document.querySelector('#recovery-confirm');
-  if(pass.value!==confirm.value){message.textContent='Les deux mots de passe ne correspondent pas.';confirm.focus();return}
+  clearRecoveryError();
+  if(pass.value!==confirm.value){message.textContent='';recoveryError.textContent='Les deux mots de passe ne correspondent pas.';confirm.setAttribute('aria-invalid','true');confirm.focus();return}
   if(pass.value.length<9){message.textContent='Le mot de passe doit contenir au moins 9 caractères.';return}
   const button=recoveryForm.querySelector('button');
   button.disabled=true;
