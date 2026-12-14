@@ -34,31 +34,49 @@ function validateInfo(x){
 function validOrder(x){
  return ids.test(x?.order_id||'')&&Object.hasOwn(labels,x.state)&&x.currency==='HTG'&&Number.isSafeInteger(x.total_minor)&&x.total_minor>=0;
 }
+let paymentBusy=false;
+const walletNote=$('a4-wallet-note'), providerLink=$('a4-provider-link');
+function clearPayment(){wallet.hidden=true;wallet.disabled=false;providerLink.hidden=true;providerLink.removeAttribute('href');}
 function show(x,focus=false){
  if(!validOrder(x))throw Error('invalid_order');
+ const changed=active?.order_id!==x.order_id;
+ if(changed||x.state!=='ready_to_pay')clearPayment();
  active=x;set(activeKey,{owner:user.id,id:x.order_id});panel.hidden=true;result.hidden=false;
  $('a4-order-total').textContent=htg(x.total_minor);$('a4-order-state').textContent=labels[x.state];
- const allowed=x.state==='ready_to_pay'&&x.wallet_enabled===true&&info?.pilot===true&&x.total_minor===2500;
- wallet.hidden=true;
- if(allowed)void verifyWallet(x.order_id);
- $('a4-wallet-note').textContent=allowed?'Vérification du paiement en ligne…':x.state==='ready_to_pay'?'Le paiement en ligne n’est pas ouvert pour cette commande. Aucun débit n’a été effectué.':'';
+ const allowed=x.state==='ready_to_pay'&&x.wallet_enabled===true;
+ walletNote.textContent=allowed?'Vérification de MonCash…':x.state==='ready_to_pay'?'Le paiement en ligne n’est pas disponible pour cette commande.':'';
+ if(allowed)void walletAction(x.order_id,'status');
  if(focus)$('a4-result-title').focus();
 }
-async function verifyWallet(id){
+async function walletAction(id,operation){
+ if(paymentBusy||active?.order_id!==id||active?.state!=='ready_to_pay'||active.wallet_enabled!==true)return;
+ paymentBusy=true;wallet.disabled=true;
  try{
-  const {data}=await c.auth.getSession();
-  if(!data?.session?.access_token)throw Error('sign_in');
-  const r=await fetch('/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({operation:'status'})});
-  if(!r.ok)throw Error('unavailable');
-  const p=await r.json();
-  if(p.order_id!==id||p.mode!=='live'||p.amount!==25||p.currency!=='HTG'||!['ready','creating','pending','processing'].includes(p.state))throw Error('mismatch');
-  if(active?.order_id!==id||active?.state!=='ready_to_pay')return;
-  wallet.hidden=false;$('a4-wallet-note').textContent='Vérifiez le montant sur la page de paiement avant de confirmer.';
- }catch{
-  if(active?.order_id===id&&active?.state==='ready_to_pay')$('a4-wallet-note').textContent='Le paiement en ligne n’est pas ouvert pour cette commande. Aucun nouveau débit n’a été lancé.';
- }
+  const {data}=await c.auth.getSession();if(!data?.session?.access_token)throw Error('sign_in');
+  const r=await fetch('/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({operation,confirm:operation==='start'})});
+  const p=await r.json();if(!r.ok)throw Error(p.error||'unavailable');
+  if(active?.order_id!==id)return;
+  if(p.order_id!==id||p.mode!=='live'||p.method!=='moncash'||Math.round(Number(p.amount)*100)!==active.total_minor||p.currency!=='HTG')throw Error('mismatch');
+  if(p.state==='completed'){clearPayment();active.state='paid';$('a4-order-state').textContent=labels.paid;walletNote.textContent='';void historyList();return;}
+  if(p.state==='failed'){clearPayment();walletNote.textContent='MonCash n’a pas confirmé ce paiement. Ne paie pas de nouveau avant vérification.';return;}
+  if(p.state==='creating'){wallet.hidden=true;walletNote.textContent='Un paiement est déjà en cours de préparation. Vérifie le statut avant de recommencer.';return;}
+  if(!['ready','pending','processing'].includes(p.state))throw Error('mismatch');
+  wallet.textContent=p.state==='ready'?'Payer '+htg(active.total_minor)+' avec MonCash':'Rouvrir le même paiement MonCash';
+  wallet.hidden=!providerLink.hidden;
+  walletNote.textContent=p.state==='ready'?'Le montant est fixé par AnbaLakay. Tu confirmes le paiement sur la page officielle MonCash.':'Paiement en attente. Ne lance pas une deuxième tentative.';
+  if(operation==='start'&&p.payment_url){
+   const u=new URL(p.payment_url);
+   const hosts=['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co','moncashbutton.digicelgroup.com'];
+   if(u.protocol!=='https:'||u.port||u.username||u.password||!hosts.includes(u.hostname))throw Error('invalid_provider_url');
+   providerLink.href=u.href;providerLink.hidden=false;wallet.hidden=true;providerLink.focus();
+   walletNote.textContent='Ouvre MonCash, puis reviens ici pour vérifier le statut après paiement.';
+  }
+ }catch(e){
+  if(active?.order_id===id){wallet.hidden=true;walletNote.textContent=operation==='start'?'Impossible de confirmer l’ouverture du paiement. Vérifie le statut avant de réessayer.':'MonCash n’est pas disponible pour cette commande. Vérifie le statut dans un instant.';}
+ }finally{paymentBusy=false;wallet.disabled=false;}
 }
-async function historyList(){
+wallet.addEventListener('click',()=>{if(active)void walletAction(active.order_id,'start')});
+async function historyList(openReady=false){
  const {data,error}=await c.rpc('anbalakay_a4_my_orders');
  if(error||!Array.isArray(data)||!data.some(validOrder))return;
  const list=$('a4-history-list');list.replaceChildren(...data.filter(validOrder).map(x=>{
@@ -67,6 +85,7 @@ async function historyList(){
   b.textContent=date+htg(x.total_minor)+' · '+labels[x.state];b.onclick=()=>{show(x,true);void refresh()};li.append(b);return li;
  }));
  $('a4-history').hidden=false;
+ if(openReady&&!active){const ready=data.find(x=>validOrder(x)&&x.state==='ready_to_pay'&&x.wallet_enabled===true);if(ready)show(ready);}
 }
 async function refresh(){
  if(!active||busy)return;
@@ -134,7 +153,8 @@ form.onsubmit=async e=>{
  }finally{busy=false;renderPending()}
 };
 $('a4-check').onclick=()=>void refresh();
-$('a4-new').onclick=()=>{active=null;del(activeKey);result.hidden=true;panel.hidden=!info;renderPending()};
+$('a4-new').onclick=()=>{clearPayment();active=null;del(activeKey);result.hidden=true;panel.hidden=!info;renderPending()};
+$('a4-switch').onclick=async()=>{await c.auth.signOut({scope:'local'});location.reload()};
 login.onsubmit=async e=>{
  e.preventDefault();const b=login.querySelector('button');b.disabled=true;
  try{const {error}=await c.auth.signInWithPassword({email:login.elements.email.value.trim(),password:login.elements.password.value});if(error)throw error;login.elements.password.value='';await init()}
@@ -150,7 +170,7 @@ async function init(){
   if(!user){
    login.hidden=!info&&data?.sign_in_required!==true;msg.textContent=!login.hidden?'Connectez-vous pour envoyer votre commande et consulter son statut.':'L’impression A4 en ligne n’est pas disponible pour le moment.';return
   }
-  login.hidden=true;
+  login.hidden=true;$('a4-switch').hidden=false;
   const saved=get(orderKey);pending=saved?.owner===user.id&&ids.test(saved.id||'')?saved:null;
   const remembered=get(activeKey);
   if(remembered?.owner===user.id&&ids.test(remembered.id||'')){
@@ -159,7 +179,7 @@ async function init(){
   }
   if(info){panel.hidden=false;form.elements.quantity.value=Math.max(info.product.minimum_quantity||1,Math.ceil(info.product.minimum_minor/info.product.unit_price_minor));renderPending();msg.textContent=pending?.uploaded?'Une demande attend une confirmation. Reprenez-la sans créer de doublon.':''}
   else msg.textContent='L’impression A4 en ligne n’est pas disponible pour le moment.';
-  void historyList();
+  await historyList(true);
  }catch{msg.textContent='AnbaLakay ne peut pas charger ce service pour le moment.'}
 }
 void init();
