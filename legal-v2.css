@@ -26,3 +26,13 @@ p{margin:.3rem 0 .85rem}a{color:var(--blue);text-underline-offset:.2em;overflow-
 .legal-footer{border-top:1px solid var(--line);color:var(--muted);background:var(--wash);font-size:.9rem}
 .legal-footer>div{padding:1rem 0;display:flex;gap:1rem;justify-content:space-between;align-items:center;flex-wrap:wrap}
 @media(max-width:720px){.legal-main{grid-template-columns:1fr;padding-top:24px;gap:24px}.legal-nav{position:static}.legal-bar>div,.legal-intro>div,.legal-main,.legal-footer>div{width:calc(100% - 32px)}}
+/* Same visual language as the AnbaLakay workspace, with document text left intact. */
+.legal-intro{background:#102542;color:#fff;padding:clamp(27px,4.8vw,56px) 0}
+.legal-intro .legal-kicker{color:#b2d2f8}
+.legal-intro p:not(.legal-kicker){color:#d9e6f7}
+.legal-intro h1{font-size:clamp(2.05rem,5.8vw,3.9rem)}
+.legal-copy section{padding:clamp(15px,3vw,30px);border:1px solid #e3e6ec;border-radius:15px}
+.legal-copy section+section{margin-top:17px;padding-top:clamp(15px,3vw,30px);border-top:1px solid #e3e6ec}
+.legal-copy h2{margin-bottom:1.1rem}
+.legal-copy h3+p{color:#3d4758}
+@media(max-width:720px){.legal-copy section{padding:14px}.legal-main{gap:16px}}

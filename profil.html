@@ -6,7 +6,7 @@
 <title>Mon profil — AnbaLakay</title>
 <meta name="theme-color" content="#f5f5f7">
 <link rel="stylesheet" href="dashboard.css">
-<link rel="stylesheet" href="compte-ui.css?v=1">
+<link rel="stylesheet" href="compte-ui.css?v=2">
 </head>
 <body class="auth-pending account-ui account-profile">
 <a class="account-skip" href="#account-content">Aller au contenu</a>
@@ -30,48 +30,23 @@
 </details>
 </div>
 </header>
-<main class="account-wrap account-profile-wrap" id="account-content">
-<div class="page-head">
-<div>
-<div class="kicker">MON COMPTE</div>
-<h1>Mon profil.</h1>
-<p>Gérez vos coordonnées et retrouvez les accès de votre compte.</p>
-</div>
-<a class="button secondary" href="client.html">Mes commandes</a>
-</div>
-<div id="notice" class="notice-box" role="status">Chargement…</div>
-<div class="account-profile-grid">
-<section class="panel">
-<h2>Informations du compte</h2>
-<dl class="account-facts">
-<div>
-<dt>Adresse e-mail</dt>
-<dd id="email">
-</dd>
-</div>
-<div>
-<dt>Type de compte</dt>
-<dd id="role">
-</dd>
-</div>
-</dl>
-<div class="profile-links">
-<a id="space" class="button" href="client.html">Mon espace</a>
-<a id="admin" class="button secondary" href="gestion.html" hidden>Gestion</a>
-</div>
-</section>
-<section class="panel">
+<main tabindex="-1" class="account-wrap account-profile-wrap" id="account-content">
+<div class="page-head"><div><h1>Mes paramètres</h1><p>Gérez les coordonnées de votre compte.</p></div><a class="account-inline-link" href="client.html">Mes commandes</a></div>
+<section class="panel account-profile-panel">
 <h2>Mes coordonnées</h2>
-<p class="muted">Ces informations restent modifiables.</p>
+<div id="notice" class="notice-box" role="status">Chargement…</div>
 <form id="details-form" class="profile-form">
 <label>Nom complet<input name="full_name" maxlength="120" autocomplete="name">
 </label>
 <label>Téléphone<input name="phone" maxlength="40" type="tel" autocomplete="tel">
 </label>
-<button class="button secondary" type="submit">Enregistrer mes informations</button>
+<button class="button" type="submit">Enregistrer mes informations</button>
 </form>
-</section>
-</div>
+<details class="account-profile-details">
+<summary>Informations du compte</summary>
+<dl class="account-facts"><div><dt>Adresse e-mail</dt><dd id="email"></dd></div><div><dt>Type de compte</dt><dd id="role"></dd></div></dl>
+<div class="profile-links"><a id="space" class="account-inline-link" href="client.html">Ouvrir mon espace</a><a id="admin" class="account-inline-link" href="gestion.html" hidden>Gestion</a></div>
+</details></section>
 </main>
 <footer class="account-footer">
 <span>AnbaLakay</span>
@@ -84,7 +59,7 @@
 </script>
 <script src="supabase-config.js">
 </script>
-<script type="module" src="profil.js?v=2">
+<script type="module" src="profil.js?v=3">
 </script>
 </body>
 </html>

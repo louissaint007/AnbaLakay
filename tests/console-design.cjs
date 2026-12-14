@@ -38,7 +38,9 @@ const server=http.createServer((req,res)=>{
    const panel=page.locator(pageName==='gestion'?'#admin-direct-orders':'#seller-direct-orders');
    await panel.getByText('A4-TEST-01',{exact:false}).waitFor();
    a.ok(await panel.getByRole('button',{name:/Accepter/}).count());
-   a.ok(await page.getByRole('navigation').getByRole('link',{name:'Commandes reçues'}).count());
+   const nav=page.getByRole('navigation');
+   if(pageName==='gestion')a.ok(await nav.getByRole('link',{name:'Commandes reçues'}).count());
+   else a.equal(await nav.getByRole('link',{name:'Voir les commandes'}).getAttribute('href'),'#commandes-entreprise');
    if(pageName==='gestion'){await page.getByText('Archives',{exact:true}).click();await page.locator('#admin-quotes').getByText('A4 historique',{exact:false}).waitFor();}
   }
   a.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true,pageName+' overflows at '+width);

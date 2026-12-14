@@ -6,7 +6,7 @@
 <title>Mon espace — AnbaLakay</title>
 <meta name="theme-color" content="#f5f5f7">
 <link rel="stylesheet" href="dashboard.css">
-<link rel="stylesheet" href="compte-ui.css?v=1">
+<link rel="stylesheet" href="compte-ui.css?v=2">
 </head>
 <body class="auth-pending account-ui account-history">
 <a class="account-skip" href="#account-content">Aller au contenu</a>
@@ -30,12 +30,17 @@
 </details>
 </div>
 </header>
-<main class="account-wrap" id="account-content">
-<div class="page-head"><div><div class="kicker">MON ESPACE</div><h1>Mes commandes.</h1><p>Suivez vos commandes et retrouvez les devis que vous avez demandés.</p></div><a class="button secondary" href="profil.html">Mes paramètres</a></div>
-<div class="account-quick"><div><div class="kicker">RETRAIT CHEZ L’IMPRIMEUR</div><h2>Impression A4</h2><p>Envoyez votre document et suivez vos impressions A4 dans leur espace dédié.</p></div><a class="button" href="impression-a4.html">Commander ou suivre</a></div>
-<section class="panel account-section"><h2>Historique des commandes</h2><div id="client-orders" aria-live="polite">Chargement…</div></section>
-<div class="account-history-grid"><section class="panel"><div class="panel-head"><h2>Mes demandes de devis</h2></div><div id="quotes" aria-live="polite">Chargement…</div></section>
-<section class="panel"><div class="panel-head"><h2>Demander un devis</h2></div><p class="muted">Pour les autres produits du catalogue.</p><p id="status" class="notice-box" role="status">Chargement…</p>
+<main tabindex="-1" class="account-wrap" id="account-content">
+<div class="page-head"><div><h1>Mes commandes</h1><p>Retrouvez vos commandes et vos devis.</p></div></div>
+<div class="account-client-actions" aria-label="Raccourcis">
+<a class="button secondary" href="impression-a4.html">Impression A4 et suivi</a>
+<a class="account-inline-link" href="profil.html">Mes paramètres</a>
+</div>
+<p id="account-feedback" class="notice-box" role="status"></p>
+<section class="panel account-section"><h2>Suivre mes commandes</h2><div id="client-orders" aria-live="polite">Chargement…</div></section>
+<section class="panel account-section account-quotes"><h2>Mes devis</h2><div id="quotes" aria-live="polite">Chargement…</div>
+<details class="account-new-quote" id="new-quote"><summary>Demander un devis</summary>
+<p class="muted">Pour les produits du catalogue autres que l’impression A4.</p><p id="status" class="notice-box" role="status">Chargement…</p>
 <p id="artwork-note" role="status" class="muted">
 </p>
 <form id="quote-form">
@@ -69,8 +74,8 @@
 <button class="button formbutton" type="submit">Envoyer ma demande</button>
 </form>
 <p class="muted">Le prix et la disponibilité seront confirmés avant tout paiement.</p>
+</details>
 </section>
-</div>
 </main>
 <footer class="account-footer">
 <span>AnbaLakay</span>
@@ -85,7 +90,7 @@
 </script>
 <script src="artwork-store.js?v=2">
 </script>
-<script type="module" src="client.js?v=compte-1">
+<script type="module" src="client.js?v=compte-2">
 </script>
 </body>
 </html>

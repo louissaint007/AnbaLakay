@@ -104,3 +104,40 @@
 }
 
 @media(max-width:650px){.shop-v2 #product-dialog{scroll-padding-bottom:108px}.shop-v2 .product-form textarea{scroll-margin-bottom:80px}}
+
+/* The shop first shows what can be ordered, then what can be explored. */
+.shop-v2 .filters[hidden],.shop-v2 #catalog-ideas[hidden],.shop-v2 .product-form [hidden]{display:none!important}
+.shop-v2 #catalog-status:empty,.shop-v2 #products:empty{display:none}
+.shop-v2 #catalog-status{color:#535b6a;font-size:.88rem;margin:12px 0}
+.shop-v2 .shop-section-label{font-size:.72rem;font-weight:750;letter-spacing:.13em;color:#496177;margin:0 0 .55rem}
+.shop-v2 .collections .section-head h2{font-size:clamp(2rem,4.3vw,3.9rem);line-height:1.03;font-weight:720;letter-spacing:-.055em}
+.shop-v2 .collections .shop-section-desc{margin:.65rem 0 0;color:#545a65;font-size:clamp(.93rem,2vw,1.04rem);line-height:1.45}
+.shop-v2 .collections .section-head{margin-bottom:22px}
+.shop-v2 .shop-ideas{margin-top:34px;padding-top:22px;border-top:1px solid #e4e6e9}
+.shop-v2 .shop-ideas .ideas-heading{margin-bottom:16px}
+.shop-v2 .shop-ideas h3{font-size:clamp(1.35rem,3vw,2rem);letter-spacing:-.035em;margin:0}
+.shop-v2 .shop-ideas .ideas-heading p{font-size:.91rem;color:#545a65;margin:5px 0 0}
+.shop-v2 .products .shop-card{padding:0;display:flex;flex-direction:column;border-radius:17px;overflow:hidden;background:#fff;border:1px solid #e4e6e9;min-width:0}
+.shop-v2 .shop-card .product-art{border-radius:0;position:relative;display:grid;place-items:center;aspect-ratio:1.23;min-height:0;height:auto;background:radial-gradient(ellipse at 50% 83%,#e7e9ed,#f4f5f7 63%);margin:0}
+.shop-v2 .shop-card .product-art>svg{width:63%;height:75%;max-width:180px}
+.shop-v2 .shop-card .product-art .pill{top:11px;left:11px;padding:4px 7px;border-radius:5px;background:#ffffffd9;color:#42526a;font-size:.62rem;letter-spacing:.04em}
+.shop-v2 .shop-card .product-photo{max-width:100%;max-height:100%;object-fit:contain}
+.shop-v2 .shop-card .shop-card-body{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:clamp(10px,2vw,19px)}
+.shop-v2 .shop-card .shop-card-body h3{font-size:clamp(.94rem,2vw,1.32rem);line-height:1.2;margin:0;letter-spacing:-.027em}
+.shop-v2 .shop-card .shop-card-body p{margin:4px 0;font-size:.83rem;color:#4b586c;line-height:1.3}
+.shop-v2 .shop-card .card-link{margin:0;margin-top:auto;min-height:42px;font-size:.83rem;gap:5px;white-space:normal;text-align:left}
+.shop-v2 .shop-card .card-link:focus-visible{outline-offset:2px}
+.shop-v2 .shop-preview-tag{display:inline-flex;padding:5px 9px;background:#eef3fa;color:#13395e;border-radius:6px;font-size:.8rem;font-weight:650;margin:0 0 10px}
+.shop-v2 .service-empty{border-radius:13px;background:#f5f6f8;border:1px solid #e5e7ec;padding:16px 19px;color:#333d4e;text-align:left}
+.shop-v2 .service-empty p{margin:5px 0 0;line-height:1.4;font-size:.85rem;color:#525c6e}
+.shop-v2 .cart-grid .cart-item{align-items:start;column-gap:15px;row-gap:3px}
+.shop-v2 .cart-grid .cart-item-info small{color:#535c6c;line-height:1.45}
+.shop-v2 .cart-grid .cart-item-actions{grid-column:2}
+.shop-v2 .cart-sheet .cart-summary{padding:16px;margin-top:0;border-radius:12px}
+.shop-v2 .cart-sheet .cart-summary dl{margin:0 0 .5rem}
+.shop-v2 .cart-sheet .cart-summary p:last-child{margin:0}
+@media(max-width:650px){.shop-v2 .collections{padding-top:38px}.shop-v2 .shop-ideas{margin-top:24px}.shop-v2 .shop-card .product-art .pill{top:7px;left:7px;padding:3px 5px}.shop-v2 .cart-grid{gap:10px}.shop-v2 .cart-grid .cart-thumb{width:58px;height:58px}.shop-v2 .cart-grid .cart-item{grid-template-columns:58px minmax(0,1fr)}}
+.shop-v2 #products>.shop-card:only-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(115px,25%) minmax(0,1fr);background:#f8f9fb}
+.shop-v2 #products>.shop-card:only-child .product-art{height:100%;min-height:110px;aspect-ratio:auto;border-right:1px solid #e7e8ec}
+.shop-v2 #products>.shop-card:only-child .shop-card-body{justify-content:center;padding:clamp(13px,3vw,30px)}
+.shop-v2 #products>.shop-card:only-child .card-link{margin-top:8px}
