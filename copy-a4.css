@@ -1,0 +1,48 @@
+/* Copie A4 : fiche produit et aperçu d’impression, dans la palette AnbaLakay. */
+#product-dialog:has(.copy-studio){width:min(878px,calc(100% - 32px));max-height:calc(100dvh - 32px);border-radius:22px;background:#fffdf7;overflow:auto}
+#product-dialog:has(.copy-studio) .close{top:12px;right:12px;width:42px;height:42px;display:grid;place-items:center;padding:0;border-radius:50%;background:#fffdf7;color:#233c31;line-height:1;box-shadow:0 1px 6px #233c311a}
+.copy-studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);color:#202621}
+.copy-visual{min-width:0;position:relative;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:18px;margin:0;padding:28px 22px 24px;background:#dce4d3;background-image:linear-gradient(#223d2f12 1px,transparent 1px),linear-gradient(90deg,#223d2f12 1px,transparent 1px);background-size:22px 22px}
+.copy-format{justify-self:start;background:#f8f6ef;color:#233c31;border:1px solid #233c3129;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:700;letter-spacing:.04em}
+.copy-sheet{position:relative;display:grid;place-items:center;width:min(72%,235px);aspect-ratio:210/297;background:#fffefa;border:1px solid #dcded5;border-radius:2px;box-shadow:10px 12px 0 #233c3126,0 16px 40px #233c3129;padding:12px;transform:rotate(-5deg)}
+.copy-sheet:has(.copy-preview:not([hidden])){transform:none}
+.copy-sheet .copy-preview,.copy-sheet .copy-placeholder{min-width:0;min-height:0;width:100%;height:100%}
+.copy-placeholder{display:grid;align-items:center}
+.copy-placeholder svg{width:100%;max-height:100%}
+.copy-sheet .copy-preview{object-fit:contain}
+.copy-sheet [hidden]{display:none}
+.copy-visual figcaption{color:#344e3e;font-size:11px;font-weight:600;text-align:center}
+.copy-content{min-width:0;padding:37px 32px 28px}
+.copy-kicker{color:#a54730;font-weight:700;font-size:10px;letter-spacing:.15em;margin:0 0 8px}
+.copy-content h2{font-size:clamp(33px,5vw,50px);letter-spacing:-.065em;line-height:1;margin:0 0 9px}
+.copy-intro{font-size:14px;line-height:1.45;color:#546159;margin:0 0 16px}
+.copy-pickup{display:flex;align-items:center;gap:9px;margin:0 0 18px;color:#344e3e;font-size:12px;line-height:1.4}
+.copy-pickup svg{flex:none}
+.copy-upload{min-height:70px;position:relative;display:flex;align-items:center;gap:13px;padding:13px 15px;border:1px dashed #637d60;border-radius:11px;background:#f0f4e9;color:#233c31;cursor:pointer}
+.copy-upload:hover{background:#e5eddd}
+.copy-upload:focus-within{outline:3px solid #ad502d;outline-offset:2px}
+.copy-upload svg{flex:none}
+.copy-upload b,.copy-upload small{display:block}
+.copy-upload small{font-size:11px;color:#4b6154;margin-top:4px}
+.copy-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#copy-a4-status{min-height:1.15em;margin:6px 0 12px;font-size:11px;color:#644838;overflow-wrap:anywhere}
+.copy-summary{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 12px;padding:14px 0 16px;border-top:1px solid #dadbd2}
+.copy-summary label,.copy-total span{color:#4b5a52;font-size:11px;font-weight:700}
+.copy-summary input{display:block;width:90px;min-height:42px;margin-top:5px;padding:6px 10px;border:1px solid #bbcabd;border-radius:7px;background:white;color:#202621;font-weight:700}
+.copy-total{margin-left:auto;text-align:right}
+.copy-total output{display:block;font-size:23px;font-weight:700;line-height:1.15;color:#233c31;margin-top:5px;font-variant-numeric:tabular-nums}
+.copy-add{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:49px;padding:10px 16px;border:0;border-radius:9px;background:#233c31;color:white;text-align:left;font-weight:700}
+.copy-add:hover{background:#315541}
+.copy-add:disabled{opacity:.6;cursor:wait}
+.copy-add span{font-size:20px;line-height:1}
+.copy-card-art{width:100%;height:100%;min-height:120px;display:grid;place-items:center;background:#dce4d3}
+.copy-card-art>div{width:28%;min-width:66px;max-width:98px;aspect-ratio:210/297;background:#fffefa;display:grid;place-items:center;padding:7%;box-shadow:6px 7px #233c3121;transform:rotate(-8deg)}
+.copy-card-art svg{width:100%;height:auto}
+@media(max-width:620px){
+ .copy-studio{grid-template-columns:minmax(0,1fr)}
+ .copy-visual{grid-template-columns:minmax(0,1fr) 90px;grid-template-rows:1fr auto;gap:4px 12px;padding:19px 60px 16px 18px}
+ .copy-sheet{grid-column:2;grid-row:1 / span 2;width:76px;padding:4px;box-shadow:5px 6px #233c3126}
+ .copy-visual figcaption{text-align:left;justify-self:start}
+ .copy-content{padding:23px 20px 21px}
+ .copy-card-art>div{padding:4%}
+}
