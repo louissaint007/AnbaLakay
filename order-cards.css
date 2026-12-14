@@ -1,0 +1,11 @@
+.account-ui #client-orders {display:grid;gap:.75rem}
+.account-ui #client-orders .account-order-card {display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:1rem;align-items:center;margin:0;padding:.875rem;border:1px solid #dbe2ec;border-radius:1rem;background:#f7f9fc;scroll-margin-top:5rem}
+.account-ui .account-order-card:target {outline:2px solid #0071e3;outline-offset:2px}
+.account-ui .account-order-thumb {display:grid;place-items:center;position:relative;width:4.5rem;height:5.25rem;overflow:hidden;background:#edf2f8;color:#49617d;border:1px solid #dbe2ec;border-radius:.625rem}
+.account-ui .account-order-thumb img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.account-ui .account-order-thumb svg[hidden] {display:none}
+.account-ui .account-order-content {min-width:0}
+.account-ui .account-order-content .account-row-header {gap:.35rem .75rem;flex-wrap:wrap}
+.account-ui .account-order-content p {margin:.25rem 0;font-size:.85rem}
+.account-ui .account-order-link {display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;margin-bottom:-.35rem}
+@media(max-width:480px){.account-ui #client-orders .account-order-card{grid-template-columns:3.375rem minmax(0,1fr);gap:.625rem;padding:.65rem}.account-ui .account-order-thumb{width:3.375rem;height:4.25rem}}

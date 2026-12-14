@@ -110,3 +110,12 @@
 .account-settings-body .account-facts{margin:6px 0}
 
 .account-copy-link{color:var(--account-blue-text);text-decoration:underline;text-underline-offset:3px}
+.account-name-card{margin:0 0 20px;padding:14px 16px 17px;border:1px solid var(--account-border);border-radius:16px;background:#f8faff}
+.account-name-card h3{font-size:17px;margin:0 0 4px;color:var(--account-navy)}
+.account-name-card p{font-size:14px;margin:4px 0 12px}
+.account-name-card #birth-name-state{font-size:14px;margin-bottom:9px;overflow-wrap:anywhere}
+.account-name-card #birth-name-state p{margin:5px 0 0}
+.account-name-card #birth-name-message:empty{display:none}
+.account-name-card #birth-name-message{margin:10px 0 0}
+.account-name-actions{display:flex;gap:8px;flex-wrap:wrap}
+.account-name-card .profile-form input{margin-top:5px}

@@ -69,12 +69,19 @@ async function walletAction(id,operation){
    const hosts=['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co','moncashbutton.digicelgroup.com'];
    if(u.protocol!=='https:'||u.port||u.username||u.password||!hosts.includes(u.hostname))throw Error('invalid_provider_url');
    providerLink.href=u.href;providerLink.hidden=false;wallet.hidden=true;providerLink.focus();
-   walletNote.textContent='Après le paiement sur MonCash, reviens ici et clique sur « Vérifier le statut ».';
+   walletNote.textContent='Si MonCash ne te renvoie pas dans Mon espace, reviens à cet onglet pour vérifier le statut.';
   }
  }catch(e){
   if(active?.order_id===id){wallet.hidden=true;walletNote.textContent=operation==='start'?'Impossible de confirmer l’ouverture du paiement. Vérifie le statut avant de réessayer.':'MonCash n’est pas disponible pour cette commande. Vérifie le statut dans un instant.';}
  }finally{paymentBusy=false;wallet.disabled=false;}
 }
+providerLink.addEventListener('click',()=>{
+ if(!active||!user)return;
+ try{localStorage.setItem('anba-a4-moncash-return:'+user.id,JSON.stringify({id:active.order_id,at:Date.now()}))}catch{}
+});
+window.addEventListener('focus',()=>{
+ if(active&&providerLink.href&&!providerLink.hidden)void walletAction(active.order_id,'status');
+});
 wallet.addEventListener('click',()=>{if(active)void walletAction(active.order_id,'start')});
 async function historyList(openReady=false){
  const {data,error}=await c.rpc('anbalakay_a4_my_orders');
