@@ -1,6 +1,7 @@
 let items=[{name:'T-shirt personnalisé',cat:'À porter',price:'1 050',bg:'#e8d1c0',type:'shirt',tag:'À PERSONNALISER'},{name:'Casquette personnalisée',cat:'À porter',price:'850',bg:'#dcdcc4',type:'cap',tag:'VOTRE STYLE'},{name:'Tasse personnalisée',cat:'À offrir',price:'sur devis',bg:'#e8c3ae',type:'mug',tag:'À OFFRIR'},{name:'Gobelet personnalisé',cat:'À offrir',price:'750',bg:'#e5ddc9',type:'cup',tag:'À PERSONNALISER'},{name:'Tableau PVC',cat:'À afficher',price:'sur devis',bg:'#c6d4c2',type:'frame',tag:'VOS SOUVENIRS'}];
 const illustrations={shirt:`<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M60 30 80 26Q100 42 120 26l20 4 40 31-20 30-18-11v91H58V80L40 91 20 61z" fill="#f8f5e8" stroke="#ded6c7" stroke-width="2"/><text x="100" y="98" text-anchor="middle" fill="#df7958" font-size="14" font-weight="bold">BONJOU</text><text x="100" y="116" text-anchor="middle" fill="#df7958" font-size="16" font-weight="bold">LAKAY ✳</text></svg>`,cap:`<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M39 115c0-48 26-72 64-72 36 0 59 26 59 72z" fill="#e4ad86" stroke="#c78e6b" stroke-width="2"/><path d="M39 115q52-10 123 0l18 16q-55 21-108 7-24-6-33-23" fill="#cc8b68"/><path d="M103 43v65" stroke="#ca9375" fill="none"/><text x="105" y="92" text-anchor="middle" fill="#fff7e8" font-size="16" font-weight="bold">✳</text></svg>`,mug:`<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="109" cy="160" rx="58" ry="8" fill="#ddd8cf"/><path d="M65 72h-12q-33 0-29 32 3 21 41 21" fill="none" stroke="#dfd9cf" stroke-width="13"/><path d="M62 53h91v87q0 17-45 17t-46-17z" fill="#fcfaf5" stroke="#dfd9cf"/><ellipse cx="107.5" cy="53" rx="45.5" ry="9" fill="#e5ddd1"/><ellipse cx="107.5" cy="54" rx="38" ry="5" fill="#d9cfc2"/></svg>`,cup:`<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M59 50h82l-10 106q-31 13-62 0z" fill="#fbf8ee" stroke="#ded9ca" stroke-width="2"/><path d="M55 50h90l-5-14H61z" fill="#597964"/><path d="M100 39V13" stroke="#597964" stroke-width="5"/><text x="100" y="101" text-anchor="middle" fill="#e37a59" font-size="13" font-weight="bold">BONJOU</text><text x="100" y="119" text-anchor="middle" fill="#e37a59" font-size="16">✳</text></svg>`,frame:`<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M44 43h112l3 3v117H47l-3-3z" fill="#b4a69c"/><rect x="44" y="43" width="112" height="117" fill="#e7ae91"/><circle cx="115" cy="78" r="20" fill="#f6dfb0"/><path d="M44 145 81 93l25 26 17-15 33 41v15H44z" fill="#52745e"/><path d="M44 150 88 123l22 17 25-17 21 16v21H44z" fill="#345945"/></svg>`};
 const exampleItems=items.slice();const localDemo=['localhost','127.0.0.1'].includes(location.hostname);let selection=[];try{const saved=JSON.parse(sessionStorage.getItem('anbalakay-selection')||'[]');if(Array.isArray(saved))selection=saved.filter(line=>line&&(localDemo||line.example!==true))}catch{}let activeService='Impression',activeSlug='impression',vitrine=null,directA4Id=null,catalogueReady=false,catalogueFailed=false;
+let resolvePrintCatalogue;const printCatalogue=new Promise(resolve=>{resolvePrintCatalogue=resolve});
 document.addEventListener('anba-a4-enabled',event=>{if(typeof event.detail?.productId!=='string')return;directA4Id=event.detail.productId;render()});const saveSelection=()=>{try{sessionStorage.setItem('anbalakay-selection',JSON.stringify(selection))}catch{}};const numberPrice=v=>{const n=Number(String(v??'').replace(/[^0-9,.]/g,'').replace(',','.'));return Number.isFinite(n)&&n>0?n:null};const $=s=>document.querySelector(s);const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const productDialog=$('#product-dialog'),cartDialog=$('#cart-dialog');
 function render(){
  const visible=items.filter(x=>(x.serviceType||'impression')===activeSlug&&(!directA4Id||x.id!==directA4Id));
@@ -193,7 +194,7 @@ async function loadCatalogue(){
   status.textContent='';
   if(!items.length)status.textContent='Aucun produit disponible pour le moment.';
  } catch(error) {catalogueFailed=true;items=exampleItems;status.textContent='Impossible de charger les offres pour le moment. Les modèles restent visibles.';}
- catalogueReady=true;
+ catalogueReady=true;resolvePrintCatalogue();
  render();
  if(cartDialog.open)updateCartThumbnails();
 }
@@ -206,3 +207,17 @@ import('./vitrine.mjs').then(async mod=>{
 
 window.addCustomizedItem=function(item){item.unitPrice=numberPrice(item.unitPrice);selection.push(item);saveSelection();$('#count').textContent=selection.length;renderCart();cartDialog.showModal()};
 $('#count').textContent=selection.length;
+
+window.anbaRestorePrintPreview=async function(draft,openAlternative){
+ await printCatalogue;
+ const compatible=x=>x.type===draft.kind&&(x.serviceType||'impression')==='impression'&&x.customizationType!=='none';
+ const matches=items.filter(compatible);
+ const exact=draft.product_id?matches.find(x=>x.id===draft.product_id):null;
+ const sample=matches.find(x=>x.example!==false)||exampleItems.find(compatible);
+ const item=exact||sample;
+ const genuine=matches.filter(x=>x.example===false);
+ if(item?.example!==false&&genuine.length===1)openAlternative?.(genuine[0].name,()=>window.openPrintDesigner(genuine[0],draft));
+ if(!item||typeof window.openPrintDesigner!=='function')return false;
+ window.openPrintDesigner(item,draft);
+ return true;
+};
