@@ -19,7 +19,14 @@ async function action(operation){
   const d=await r.json();
   if(!r.ok){status.textContent=d.error==='not_allowed'?'Ce compte n’est pas autorisé à payer cette commande pilote.':d.error==='check_status'?'Une tentative est déjà ouverte. Vérifiez son statut.':'Impossible de confirmer maintenant. Ne recommencez pas un débit déjà effectué.';return}
   render(d);checkout.hidden=false;signIn.hidden=true;
-  if(operation==='start'&&d.mode==='live'&&d.payment_url){location.assign(d.payment_url)}
+  const link=$('provider-link');
+  if(operation==='start'&&d.mode==='live'&&d.payment_url){
+   const u=new URL(d.payment_url);
+   if(u.protocol==='https:'&&['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co','moncashbutton.digicelgroup.com'].includes(u.hostname)&&!u.port&&!u.username&&!u.password){
+    link.href=u.href;link.hidden=false;link.focus();status.textContent='Ouvrez NatCash dans un autre onglet. Revenez ici après paiement pour vérifier le statut.';
+   }
+  }
+  if(['completed','failed'].includes(state)){link.hidden=true;link.removeAttribute('href');}
  }catch{status.textContent='Statut indisponible. Aucun retour du navigateur ne prouve un paiement.'}
  finally{busy=false;$('status-check').disabled=false;start.disabled=!confirm.checked||$('confirm-row').hidden}
 }

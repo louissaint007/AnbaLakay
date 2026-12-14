@@ -1,5 +1,24 @@
+const PILOT_EDGE='https://pyehdtxtzsfapsgxurkn.supabase.co/functions/v1/anba-a4-live-checkout';
+async function productionPilot(req,res){
+ res.setHeader('Cache-Control','no-store');
+ if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'method_not_allowed'});
+ const headers={};
+ let body;
+ if(req.method==='POST'){
+  const authorization=req.headers.authorization;
+  if(typeof authorization!=='string'||!/^Bearer \S{1,8192}$/i.test(authorization))return res.status(401).json({error:'sign_in'});
+  if(!['status','start'].includes(req.body?.operation))return res.status(400).json({error:'invalid_request'});
+  body=JSON.stringify({operation:req.body.operation,confirm:req.body.confirm===true});
+  headers.Authorization=authorization;headers['Content-Type']='application/json';
+ }
+ try{
+  const reply=await fetch(PILOT_EDGE,{method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(18000)});
+  return res.status(reply.status).json(await reply.json());
+ }catch{return res.status(502).json({error:'verification_unavailable'})}
+}
 const p=require('../lib/anbalakay-live-pilot');
 module.exports=async(req,res)=>{
+ if(req.headers.host==='anbalakay.vercel.app'&&process.env.VERCEL_ENV==='production')return productionPilot(req,res);
  res.setHeader('Cache-Control','no-store');
  const f=p.config(req.headers.host);if(!f)return res.status(503).json({error:'pilot_disabled'});
  if(req.method==='GET')return res.status(200).json({mode:f.mode,project:f.url,publishable:f.anon});
