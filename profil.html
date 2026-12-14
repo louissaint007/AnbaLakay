@@ -1,65 +1,10 @@
-<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mon profil — AnbaLakay</title>
-<meta name="theme-color" content="#f5f5f7">
-<link rel="stylesheet" href="dashboard.css">
-<link rel="stylesheet" href="compte-ui.css?v=2">
-</head>
-<body class="auth-pending account-ui account-profile">
-<a class="account-skip" href="#account-content">Aller au contenu</a>
-<header class="top">
-<a class="brand" href="index.html">
-<span class="logo" aria-hidden="true">a.</span>AnbaLakay</a>
-<div class="top-right">
-<a class="account-store-link" href="index.html">Boutique</a>
-<details class="account-menu">
-<summary aria-label="Ouvrir le menu du profil">
-<span class="account-avatar">A</span>
-<span class="account-name">Mon compte</span>
-<span class="account-chevron" aria-hidden="true">
-</span>
-</summary>
-<div class="account-popover">
-<div class="account-title">Mon compte</div>
-<a href="profil.html">Mon profil et paramètres</a>
-<button id="logout" type="button">Déconnexion</button>
-</div>
-</details>
-</div>
-</header>
-<main tabindex="-1" class="account-wrap account-profile-wrap" id="account-content">
-<div class="page-head"><div><h1>Mes paramètres</h1><p>Gérez les coordonnées de votre compte.</p></div><a class="account-inline-link" href="client.html">Mes commandes</a></div>
-<section class="panel account-profile-panel">
-<h2>Mes coordonnées</h2>
-<div id="notice" class="notice-box" role="status">Chargement…</div>
-<form id="details-form" class="profile-form">
-<label>Nom complet<input name="full_name" maxlength="120" autocomplete="name">
-</label>
-<label>Téléphone<input name="phone" maxlength="40" type="tel" autocomplete="tel">
-</label>
-<button class="button" type="submit">Enregistrer mes informations</button>
-</form>
-<details class="account-profile-details">
-<summary>Informations du compte</summary>
-<dl class="account-facts"><div><dt>Adresse e-mail</dt><dd id="email"></dd></div><div><dt>Type de compte</dt><dd id="role"></dd></div></dl>
-<div class="profile-links"><a id="space" class="account-inline-link" href="client.html">Ouvrir mon espace</a><a id="admin" class="account-inline-link" href="gestion.html" hidden>Gestion</a></div>
-</details></section>
-</main>
-<footer class="account-footer">
-<span>AnbaLakay</span>
-<div>
-<a href="legal.html#conditions">Conditions d’utilisation</a>
-<a href="legal.html#confidentialite">Confidentialité</a>
-</div>
-</footer>
-<script src="account-menu.js">
-</script>
-<script src="supabase-config.js">
-</script>
-<script type="module" src="profil.js?v=3">
-</script>
-</body>
-</html>
+<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon espace - AnbaLakay</title>
+<meta http-equiv="refresh" content="0; url=client.html">
+<link rel="canonical" href="client.html"><link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="compte-ui.css?v=3"><link rel="stylesheet" href="account-footer.css?v=1">
+</head><body class="account-ui"><main class="account-wrap"><h1>Mon espace</h1>
+<p>Les commandes et les paramètres sont maintenant réunis au même endroit.</p><a class="button" href="client.html">Ouvrir mon espace</a>
+</main><footer class="account-footer"><span>AnbaLakay</span><div><a href="legal.html#conditions">Conditions d’utilisation</a><a href="legal.html#confidentialite">Confidentialité</a></div></footer>
+<script defer src="account-footer.js?v=1"></script></body></html>

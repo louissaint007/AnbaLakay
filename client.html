@@ -6,7 +6,9 @@
 <title>Mon espace — AnbaLakay</title>
 <meta name="theme-color" content="#f5f5f7">
 <link rel="stylesheet" href="dashboard.css">
-<link rel="stylesheet" href="compte-ui.css?v=2">
+<link rel="stylesheet" href="compte-ui.css?v=3">
+<link rel="stylesheet" href="account-footer.css?v=1">
+<link rel="stylesheet" href="print-previews.css?v=2">
 </head>
 <body class="auth-pending account-ui account-history">
 <a class="account-skip" href="#account-content">Aller au contenu</a>
@@ -24,23 +26,24 @@
 </summary>
 <div class="account-popover">
 <div class="account-title">Mon compte</div>
-<a href="profil.html">Mon profil et paramètres</a>
+<a href="#account-settings">Mes paramètres</a>
 <button id="logout" type="button">Déconnexion</button>
 </div>
 </details>
 </div>
 </header>
 <main tabindex="-1" class="account-wrap" id="account-content">
-<div class="page-head"><div><h1>Mes commandes</h1><p>Retrouvez vos commandes et vos devis.</p></div></div>
+<div class="page-head"><div><h1>Mon espace</h1><p>Suivez vos commandes, retrouvez vos <a href="#print-previews" class="account-copy-link">aperçus d’impression</a> et gérez vos paramètres.</p></div></div>
 <div class="account-client-actions" aria-label="Raccourcis">
 <a class="button secondary" href="impression-a4.html">Impression A4 et suivi</a>
-<a class="account-inline-link" href="profil.html">Mes paramètres</a>
+<a class="account-inline-link" href="#account-settings">Mes paramètres</a>
 </div>
 <p id="account-feedback" class="notice-box" role="status"></p>
 <section class="panel account-section"><h2>Suivre mes commandes</h2><div id="client-orders" aria-live="polite">Chargement…</div></section>
-<section class="panel account-section account-quotes"><h2>Mes devis</h2><div id="quotes" aria-live="polite">Chargement…</div>
-<details class="account-new-quote" id="new-quote"><summary>Demander un devis</summary>
-<p class="muted">Pour les produits du catalogue autres que l’impression A4.</p><p id="status" class="notice-box" role="status">Chargement…</p>
+<section id="print-previews" class="panel account-section" aria-labelledby="print-previews-title"><h2 id="print-previews-title">Mes aperçus d’impression</h2><div id="print-previews-list"><p class="muted">Vous retrouverez ici les aperçus enregistrés dans votre compte.</p></div></section>
+<section class="panel account-section account-quotes"><h2>Mes demandes de commande</h2><div id="quotes" aria-live="polite">Chargement…</div>
+<details class="account-new-quote" id="new-quote"><summary>Faire une demande de commande</summary>
+<p class="muted">Pour les produits du catalogue hors impression A4. Une demande n’est ni une commande confirmée ni un paiement.</p><p id="status" class="notice-box" role="status">Chargement…</p>
 <p id="artwork-note" role="status" class="muted">
 </p>
 <form id="quote-form">
@@ -71,11 +74,28 @@
 </label>
 <label>Votre projet<textarea name="details" minlength="3" maxlength="2000" required placeholder="Couleur, texte, dimensions, délai souhaité…"></textarea>
 </label>
-<button class="button formbutton" type="submit">Envoyer ma demande</button>
+<button class="button formbutton" type="submit">Envoyer ma demande de commande</button>
 </form>
 <p class="muted">Le prix et la disponibilité seront confirmés avant tout paiement.</p>
 </details>
 </section>
+<details class="panel account-section account-settings" id="account-settings">
+<summary>Mes paramètres</summary>
+<div class="account-settings-body">
+<h2>Mes coordonnées</h2>
+<div id="notice" class="notice-box" role="status"></div>
+<form id="details-form" class="profile-form">
+<label>Nom complet<input name="full_name" maxlength="120" autocomplete="name">
+</label>
+<label>Téléphone<input name="phone" maxlength="40" type="tel" autocomplete="tel">
+</label>
+<button class="button" type="submit">Enregistrer mes informations</button>
+</form>
+<details class="account-profile-details">
+<summary>Informations du compte</summary>
+<dl class="account-facts"><div><dt>Adresse e-mail</dt><dd id="email"></dd></div><div><dt>Type de compte</dt><dd id="role"></dd></div></dl>
+<div class="profile-links" id="role-links" hidden><a id="space" class="account-inline-link" href="client.html" hidden>Ouvrir mon espace professionnel</a><a id="admin" class="account-inline-link" href="gestion.html" hidden>Gestion</a></div>
+</details></div></details>
 </main>
 <footer class="account-footer">
 <span>AnbaLakay</span>
@@ -90,7 +110,9 @@
 </script>
 <script src="artwork-store.js?v=2">
 </script>
-<script type="module" src="client.js?v=compte-2">
+<script type="module" src="client.js?v=mon-espace-2">
 </script>
+<script type="module" src="print-previews-page.mjs?v=1"></script>
+<script defer src="account-footer.js?v=1"></script>
 </body>
 </html>

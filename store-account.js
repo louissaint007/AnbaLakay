@@ -1,7 +1,10 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';
 
+import { makePrintPreviews } from './print-previews.mjs?v=1';
+
 const account = document.querySelector('#store-account');
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+window.anbaPrintPreviews=makePrintPreviews(supabase);
 let currentUserId;
 let roleRequest = 0;
 
@@ -16,7 +19,7 @@ function renderAccount(user) {
   if (id === currentUserId) return;
   currentUserId = id;
   const request = ++roleRequest;
-  label(id ? 'Mon compte' : 'Se connecter', id ? 'profil.html' : 'connexion.html');
+  label(id ? 'Mon compte' : 'Se connecter', id ? 'client.html' : 'connexion.html');
   if (!id) return;
   // Run our database request after the Auth callback releases its session lock.
   setTimeout(async () => {
@@ -35,3 +38,22 @@ function renderAccount(user) {
 supabase.auth.onAuthStateChange((_event, session) => {
   renderAccount(session?.user ?? null);
 });
+
+const draftId=new URL(location.href).searchParams.get('apercu');
+if(draftId){
+ const host=document.querySelector('#collections');
+ const box=document.createElement('aside');box.className='service-empty print-preview-return';box.setAttribute('role','status');
+ const text=document.createElement('p'), back=document.createElement('a');back.className='shop-secondary';back.href='client.html#print-previews';back.textContent='Retour à mes aperçus';
+ text.textContent='Ouverture de votre aperçu…';box.append(text,back);host?.prepend(box);
+ function alternative(name,open){const button=document.createElement('button');button.type='button';button.className='shop-primary';button.textContent='Utiliser sur : '+name;button.onclick=open;box.append(button)}
+ (async()=>{
+  try{
+   const data=await window.anbaPrintPreviews.get(draftId);
+   const opened=typeof window.anbaRestorePrintPreview==='function'&&await window.anbaRestorePrintPreview(data,alternative);
+   text.textContent=opened?'Aperçu repris. Vous pouvez encore ajuster le visuel.':'Le support n’est plus disponible. Votre fichier reste dans Mon espace.';
+  }catch(e){
+   text.textContent=e.code==='auth_required'?'Connectez-vous avant de reprendre un aperçu.':e.message||'Le chargement de l’aperçu a échoué.';
+   if(e.code==='auth_required'){const login=document.createElement('a');login.href='connexion.html';login.textContent='Se connecter';login.className='shop-primary';box.append(login)}
+  }
+ })();
+}
