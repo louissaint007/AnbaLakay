@@ -1,6 +1,6 @@
 (()=>{
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{chromium,devices}=require('playwright'),path=require('node:path');
-const handler=require('../api/wallet-sandbox'),root=path.resolve(__dirname,'..'),origin='http://anba-wallet.test';
+const handler=require('../api/wallet-sandbox'),root=path.resolve(__dirname,'..'),origin='http://localhost:26097';
 const api='https://api.tranzak.co/api/gateway/v1/checkout-sessions',sb='https://pyehdtxtzsfapsgxurkn.supabase.co',id='99999999-1111-4111-8111-111111111111';
 const reply=()=>({setHeader(){},status(n){this.code=n;return this},json(v){this.body=v;return this}});
 (async()=>{
