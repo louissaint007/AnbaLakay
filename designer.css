@@ -75,3 +75,11 @@
 .designer-views button,.designer-sides button,.designer-preview-kind button,.designer-orbit-buttons button,.designer-layer-tools button{min-height:44px;border-color:#b9cbe2;color:var(--studio-ink)}
 .designer-views button[aria-pressed=true],.designer-sides button[aria-pressed=true],.designer-preview-kind button[aria-pressed=true]{background:var(--studio-blue);border-color:var(--studio-blue);color:#fff}
 @media(max-width:700px){.designer-dialog{border:0}.designer-dialog .designer-header{margin-bottom:18px}.designer-preview{border-radius:15px}.designer-shell{padding-inline:16px}}
+
+/* A design can be saved independently of an order. */
+.designer-save[hidden],.designer-save-login[hidden],.designer-save-account[hidden]{display:none}
+.designer-save{display:block;width:100%;min-height:44px;margin:0 0 10px;padding:10px 16px;border:1px solid #2271b6;border-radius:12px;background:#fff;color:#15598f;font:inherit;font-weight:650;cursor:pointer}
+.designer-save:hover:not(:disabled){background:#f0f7fc}
+.designer-save:disabled{opacity:.65;cursor:wait}
+.designer-save:focus-visible,.designer-save-login:focus-visible,.designer-save-account:focus-visible{outline:2px solid #2271b6;outline-offset:3px}
+.designer-save-login,.designer-save-account{display:block;width:fit-content;margin:0 0 12px;color:#15598f;text-decoration:underline}
