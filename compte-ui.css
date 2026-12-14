@@ -73,3 +73,29 @@
 .account-footer div{display:flex;gap:8px 18px;flex-wrap:wrap}
 @media(max-width:730px){.account-ui .login-shell{display:block;max-width:540px}.account-login-intro{margin-bottom:24px}.account-history-grid,.account-profile-grid{grid-template-columns:1fr}.account-ui .page-head{align-items:start;gap:12px;flex-wrap:wrap}.account-ui .page-head h1{margin-top:5px}.account-quick{align-items:flex-start;flex-direction:column}}
 @media(max-width:380px){.account-ui .top{padding-inline:11px}.account-ui .brand{font-size:21px}.account-ui .top-right{gap:3px}.account-ui .login-shell,.account-ui .account-wrap{padding-inline:12px}.account-login-panel .tabs button{font-size:13px}}
+/* Short, task-first pages; shared only by the consumer account. */
+.account-ui .login-shell{display:block;max-width:540px;padding-top:clamp(22px,5vw,55px);padding-bottom:38px}
+.account-ui .account-login-panel{padding:clamp(19px,5vw,32px)}
+.account-ui .account-panel-heading h1{font-size:clamp(33px,6vw,43px);margin:0 0 6px}
+.account-panel-heading p{margin:0}
+.account-login-panel .tabs{margin:18px 0 16px}
+.account-login-panel .tabs button{padding:9px 8px}
+.account-help-group,.account-new-quote,.account-profile-details{border-top:1px solid var(--account-border);margin-top:17px;padding-top:4px}
+.account-help-group summary,.account-new-quote summary,.account-profile-details summary{color:var(--account-blue-text);cursor:pointer;font-size:14px;font-weight:650;line-height:1.4;min-height:44px;padding:11px 0}
+.account-help-inner{padding-left:12px;border-left:2px solid #dce9fa}
+.account-help-inner .account-help:first-child{border-top:0}
+.account-history .account-wrap,.account-profile .account-wrap{max-width:920px;padding-top:clamp(23px,5vw,53px);padding-bottom:38px}
+.account-history .page-head,.account-profile .page-head{margin-bottom:16px}
+.account-history .page-head h1,.account-profile .page-head h1{font-size:clamp(36px,5.5vw,58px);margin:2px 0 7px}
+.account-client-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;margin-bottom:18px}
+.account-inline-link{color:var(--account-blue-text);font-weight:650;text-decoration:underline;text-underline-offset:3px;font-size:14px;display:inline-flex;align-items:center;min-height:44px}
+.account-client-actions .button{font-size:14px;min-height:44px}
+.account-ui #account-feedback:empty,.account-profile #notice:empty{display:none}
+.account-ui .account-empty{background:#f5f8fc;color:var(--account-muted);border-radius:14px;padding:13px 15px;margin:0}
+.account-empty p{margin:0}
+.account-empty .account-inline-link{margin-bottom:-6px}
+.account-profile-panel{width:min(100%,680px)}
+.account-profile-panel form>button{margin-top:4px}
+.account-profile-panel .account-facts{margin:5px 0 3px}
+.account-profile-panel .notice-box{margin-top:2px}
+@media(max-width:600px){.account-ui .top{min-height:56px}.account-ui .account-login-panel{border-radius:18px}.account-login .account-footer{padding-bottom:22px}}

@@ -6,7 +6,7 @@
 <title>Connexion — AnbaLakay</title>
 <meta name="theme-color" content="#f5f5f7">
 <link rel="stylesheet" href="dashboard.css">
-<link rel="stylesheet" href="compte-ui.css?v=1">
+<link rel="stylesheet" href="compte-ui.css?v=2">
 </head>
 <body class="account-ui account-login">
 <a class="account-skip" href="#account-content">Aller au contenu</a>
@@ -15,16 +15,11 @@
 <span class="logo" aria-hidden="true">a.</span>AnbaLakay</a>
 <a class="account-store-link" href="index.html">Boutique</a>
 </header>
-<main class="login-shell" id="account-content">
-<div class="account-login-intro">
-<p class="kicker">VOTRE COMPTE</p>
-<h1>Bienvenue sur AnbaLakay.</h1>
-<p>Retrouvez vos devis, suivez vos commandes et préparez votre prochain projet.</p>
-</div>
+<main tabindex="-1" class="login-shell" id="account-content">
 <div class="panel account-login-panel">
 <div class="account-panel-heading">
-<h2>Accéder à mon compte</h2>
-<p>Connectez-vous ou créez votre compte client.</p>
+<h1>Mon compte</h1>
+<p>Suivez vos commandes et retrouvez vos devis.</p>
 </div>
 <div class="tabs" role="tablist" aria-label="Compte">
 <button id="tab-login" type="button" role="tab" aria-selected="true" aria-controls="login-panel">Se connecter</button>
@@ -40,7 +35,7 @@
 </p>
 <button class="button" type="submit">Se connecter</button>
 </form>
-<details class="account-help">
+<details class="account-help-group"><summary>Besoin d’aide pour vous connecter ?</summary><div class="account-help-inner"><details class="account-help" name="account-login-help">
 <summary>Recevoir un lien de connexion par e-mail</summary>
 <form id="login-form">
 <label for="email">Adresse e-mail</label>
@@ -48,15 +43,14 @@
 <button class="button secondary" type="submit">Envoyer le lien</button>
 </form>
 </details>
-<details class="account-help">
+<details class="account-help" name="account-login-help">
 <summary>Mot de passe oublié ou à définir ?</summary>
 <form id="recovery-request">
 <label for="recovery-email">Adresse e-mail</label>
 <input id="recovery-email" type="email" autocomplete="email" required placeholder="vous@exemple.com">
 <button class="button secondary" type="submit">Envoyer le lien de réinitialisation</button>
 </form>
-</details>
-</div>
+</details></div></details></div>
 <div id="signup-panel" role="tabpanel" aria-labelledby="tab-signup" hidden>
 <form id="signup-form">
 <label for="signup-email">Adresse e-mail</label>
@@ -84,8 +78,7 @@
 <button class="button" type="submit">Enregistrer le mot de passe</button>
 </form>
 </div>
-<p id="message" role="status" aria-live="polite">
-</p>
+<p id="message" role="status" aria-live="polite"></p>
 </div>
 </main>
 <footer class="account-footer">
