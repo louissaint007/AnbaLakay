@@ -1,0 +1,12 @@
+*{box-sizing:border-box}
+body.partner-public{margin:0;background:#fff;color:#10203a;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;min-height:100vh;flex-direction:column}
+.partner-public-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(18px,calc((100vw - 1130px)/2));border-bottom:1px solid #dee5ed}
+.partner-public-top>a{color:#14538d;text-decoration:none;font-size:14px}
+.partner-public-top>.partner-public-brand{font-weight:750;color:#10203a;font-size:20px;letter-spacing:-.035em}
+.partner-public-main{width:min(700px,100%);margin:auto;padding:clamp(45px,10vw,100px) 22px;flex:1}
+.partner-public h1{font-size:clamp(33px,6vw,60px);line-height:1.08;letter-spacing:-.043em;margin:8px 0 15px}
+.partner-public-label{font-size:12px;color:#526173;letter-spacing:.08em;font-weight:700}
+.partner-public-intro{font-size:clamp(17px,3vw,22px);color:#42556d;margin:0 0 28px}
+.partner-public-action,.partner-public-back{display:inline-flex;min-height:44px;align-items:center;padding:8px 13px;margin:6px 8px 0 0;border-radius:10px;color:#14538d}
+.partner-public-action{color:#fff;background:#0066cc;text-decoration:none}
+.partner-public a:focus-visible{outline:2px solid #0071e3;outline-offset:3px}
