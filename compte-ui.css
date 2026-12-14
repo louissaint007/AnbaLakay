@@ -99,3 +99,14 @@
 .account-profile-panel .account-facts{margin:5px 0 3px}
 .account-profile-panel .notice-box{margin-top:2px}
 @media(max-width:600px){.account-ui .top{min-height:56px}.account-ui .account-login-panel{border-radius:18px}.account-login .account-footer{padding-bottom:22px}}
+/* Settings share the same account page as orders and recent print previews. */
+.account-ui .account-settings{scroll-margin-top:16px}
+.account-ui .account-settings>summary{padding:3px 0;min-height:44px;color:var(--account-navy);font-size:20px;font-weight:680;line-height:1.45;cursor:pointer}
+.account-settings[open]>summary{margin-bottom:13px}
+.account-settings-body{max-width:620px}
+.account-settings-body .notice-box:empty{display:none}
+.account-settings-body h2{font-size:20px}
+.account-settings-body .profile-links{gap:8px 20px}
+.account-settings-body .account-facts{margin:6px 0}
+
+.account-copy-link{color:var(--account-blue-text);text-decoration:underline;text-underline-offset:3px}
