@@ -71,7 +71,7 @@ export function installVitrineAdmin({client,user,notice}){
  const toggle=formField(service,'active','Activer dans la vitrine','checkbox');
  service.append(button('Ajouter le service','submit'));panel.append(service);
  const list=node('div');panel.append(list,node('h3','Produits en vedette'));
- const products=node('div');panel.append(products);host.before(panel);
+ const products=node('div');panel.append(products);const slot=document.querySelector("[data-vitrine-host]");if(slot)slot.append(panel);else host.before(panel);
  let configured=false;
  const guarded=async(b,fn)=>{if(!configured)return;b.disabled=true;try{await fn();}catch{report('Impossible d’enregistrer. Vérifiez votre rôle et la migration de la vitrine.');}finally{b.disabled=false}};
  async function refresh(){
