@@ -9,7 +9,7 @@ const mime=['image/jpeg','image/png','image/webp'];
 const zoneList=['Lalue','Delmas','Pétion-Ville','Port-au-Prince'];
 const ids=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const labels={
- awaiting_partner:'Commande reçue. L’imprimerie doit l’accepter. Aucun paiement demandé.',
+ awaiting_partner:'Commande reçue. Vous pourrez payer une fois qu’elle l’aura acceptée.',
  ready_to_pay:'L’imprimerie a accepté votre commande.',
  unavailable:'Cette commande ne peut pas être traitée pour le moment.',
  paid:'Paiement confirmé par AnbaLakay.'
@@ -24,7 +24,7 @@ function compute(){
  const total=info&&q!==null?q*info.product.unit_price_minor:NaN;
  $('a4-total').textContent=Number.isSafeInteger(total)?htg(total):'—';
  const valid=Number.isSafeInteger(total)&&total>=info.product.minimum_minor&&q>=(info.product.minimum_quantity||1);
- $('a4-min-note').textContent=valid?'Le prix final est vérifié par AnbaLakay.':info?'Le minimum est de '+htg(info.product.minimum_minor)+'.':'';
+ $('a4-min-note').textContent=valid?'':info?'Le minimum est de '+htg(info.product.minimum_minor)+'.':'';
  submit.disabled=busy||(!pending?.uploaded&&!valid);
  return valid;
 }
@@ -63,13 +63,13 @@ async function walletAction(id,operation){
   if(!['ready','pending','processing'].includes(p.state))throw Error('mismatch');
   wallet.textContent=p.state==='ready'?'Payer '+htg(active.total_minor)+' avec MonCash':'Rouvrir le même paiement MonCash';
   wallet.hidden=!providerLink.hidden;
-  walletNote.textContent=p.state==='ready'?'Le montant est fixé par AnbaLakay. Tu confirmes le paiement sur la page officielle MonCash.':'Paiement en attente. Ne lance pas une deuxième tentative.';
+  walletNote.textContent=p.state==='ready'?'Vérifie le montant avant de payer sur le site officiel MonCash.':'Paiement en attente. Ne lance pas une deuxième tentative.';
   if(operation==='start'&&p.payment_url){
    const u=new URL(p.payment_url);
    const hosts=['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co','moncashbutton.digicelgroup.com'];
    if(u.protocol!=='https:'||u.port||u.username||u.password||!hosts.includes(u.hostname))throw Error('invalid_provider_url');
    providerLink.href=u.href;providerLink.hidden=false;wallet.hidden=true;providerLink.focus();
-   walletNote.textContent='Ouvre MonCash, puis reviens ici pour vérifier le statut après paiement.';
+   walletNote.textContent='Après le paiement sur MonCash, reviens ici et clique sur « Vérifier le statut ».';
   }
  }catch(e){
   if(active?.order_id===id){wallet.hidden=true;walletNote.textContent=operation==='start'?'Impossible de confirmer l’ouverture du paiement. Vérifie le statut avant de réessayer.':'MonCash n’est pas disponible pour cette commande. Vérifie le statut dans un instant.';}
@@ -109,7 +109,7 @@ async function imagePNG(file){
 function renderPending(){
  const locked=!!pending?.uploaded;
  form.elements.upload.disabled=locked;form.elements.quantity.disabled=locked;form.elements.instructions.disabled=locked;form.elements.zone.disabled=locked;
- $('a4-file-help').textContent=locked?'Fichier joint. La tentative précédente sera reprise sans recréer la commande.':'Une image JPG, PNG ou WebP de 5 Mo maximum. Le fichier reste privé.';
+ $('a4-file-help').textContent=locked?'Fichier joint. La tentative précédente sera reprise sans recréer la commande.':'Une image JPG, PNG ou WebP de 5 Mo maximum. Votre fichier reste privé.';
  if(pending){form.elements.quantity.value=pending.quantity;form.elements.instructions.value=pending.instructions;form.elements.zone.value=pending.zone}
  submit.textContent=locked?'Vérifier et reprendre l’envoi':'Envoyer à l’imprimerie';compute();
 }
