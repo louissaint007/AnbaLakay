@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{
   await page.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({contentType:'application/javascript',body:mock}));
   await page.addInitScript(d=>window.mockOrders=d,direct);
   await page.goto('http://127.0.0.1:'+server.address().port+'/'+pageName+'.html');
-  await page.locator('main h1').waitFor();
+  await page.locator('main h1:visible').waitFor();
   if(pageName==='espaces'){
    const link=page.getByRole('link',{name:'Voir les commandes reçues'});
    a.equal(await link.getAttribute('href'),'gestion.html#commandes-recues');
@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
    await panel.getByText('A4-TEST-01',{exact:false}).waitFor();
    a.ok(await panel.getByRole('button',{name:/Accepter/}).count());
    a.ok(await page.getByRole('navigation').getByRole('link',{name:'Commandes reçues'}).count());
-   if(pageName==='gestion')await page.locator('#admin-quotes').getByText('A4 historique',{exact:false}).waitFor();
+   if(pageName==='gestion'){await page.getByText('Archives',{exact:true}).click();await page.locator('#admin-quotes').getByText('A4 historique',{exact:false}).waitFor();}
   }
   a.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true,pageName+' overflows at '+width);
   await page.screenshot({path:p.join(require("node:os").tmpdir(),pageName+'-'+width+'.png')});

@@ -3,9 +3,9 @@ const status={
 };
 export function renderDirectOrders({client,out,role='seller',doc=document}){
  const tag=(name,value)=>{const x=doc.createElement(name);if(value)x.textContent=value;return x;};
- const message=tag('p');message.setAttribute('role','status');
- const list=tag('div');
- const refresh=tag('button','Actualiser les commandes');refresh.type='button';refresh.className='row-button';refresh.onclick=()=>load();
+ const message=tag('p');message.setAttribute('role','status');message.className='direct-message';
+ const list=tag('div');list.className='direct-list';
+ const refresh=tag('button','Actualiser les commandes');refresh.type='button';refresh.className='row-button direct-refresh';refresh.onclick=()=>load();
  out.replaceChildren(refresh,message,list);
  let busy=false;
  async function load(){
@@ -15,12 +15,12 @@ export function renderDirectOrders({client,out,role='seller',doc=document}){
    if(error||!Array.isArray(data))throw Error('load');
    list.replaceChildren();
    for(const order of data){
-    const row=tag('div');row.className='row';
+    const row=tag('div');row.className='row direct-order';
     const body=tag('div');row.append(body);list.append(row);
     const total=Number.isSafeInteger(Number(order.total_minor))&&Number(order.total_minor)>0&&order.currency==='HTG'?new Intl.NumberFormat('fr-HT',{style:'currency',currency:'HTG'}).format(Number(order.total_minor)/100):'Montant indisponible';
-    body.append(tag('strong','Impression A4 · '+order.quantity+' page(s) · '+total));
+    const heading=tag('div');heading.className='direct-heading';heading.append(tag('strong','Impression A4'),tag('span',total));body.append(heading,tag('p',order.quantity+(Number(order.quantity)===1?' page':' pages')));
     body.append(tag('p','Référence : '+order.order_id));
-    body.append(tag('p',(role==='admin'&&order.state==='awaiting_partner'?'En attente de l’imprimerie':status[order.state])??'État indisponible'));
+    const state=tag('p',(role==='admin'&&order.state==='awaiting_partner'?'En attente de l’imprimerie':status[order.state])??'État indisponible');state.className='direct-state';body.append(state);
     if(order.partner_name)body.append(tag('p','Imprimerie : '+order.partner_name));
     if(order.instructions)body.append(tag('p',order.instructions));
     if(order.reason)body.append(tag('p','Motif : '+order.reason));
@@ -39,9 +39,9 @@ export function renderDirectOrders({client,out,role='seller',doc=document}){
      body.append(button);
     }
     if(!['seller','admin'].includes(role)||order.state!=='awaiting_partner')continue;
-    const accept=tag('button',role==='admin'?'Accepter pour l’imprimerie':'Accepter la commande');accept.type='button';accept.className='button secondary';body.append(accept);
+    const accept=tag('button',role==='admin'?'Accepter pour l’imprimerie':'Accepter la commande');accept.type='button';accept.className=role==='admin'?'button':'button secondary';body.append(accept);
     const form=tag('form');const label=tag('label','Motif du refus');const reason=tag('textarea');reason.required=true;reason.maxLength=500;reason.rows=2;label.append(reason);form.append(label);
-    const reject=tag('button',role==='admin'?'Refuser pour l’imprimerie':'Refuser la commande');reject.type='submit';reject.className='button secondary';form.append(reject);body.append(form);
+    const reject=tag('button',role==='admin'?'Refuser pour l’imprimerie':'Refuser la commande');reject.type='submit';reject.className='button secondary';form.append(reject);if(role==='admin'){const disclosure=tag('details');disclosure.className='direct-refusal';disclosure.append(tag('summary','Refuser la commande'),form);body.append(disclosure);}else body.append(form);
     const guidance=tag('p','Accepter ne débite pas le client.');guidance.className='muted';body.append(guidance);
     async function decide(p_accept,p_reason){
      accept.disabled=reject.disabled=true;
@@ -55,7 +55,7 @@ export function renderDirectOrders({client,out,role='seller',doc=document}){
     accept.onclick=()=>decide(true,null);
     form.onsubmit=e=>{e.preventDefault();const value=reason.value.trim();if(value.length<3){message.textContent='Indiquez le motif avant de refuser.';reason.focus();return;}void decide(false,value);};
    }
-   message.textContent=data.length?data.length+' commande(s) directe(s).':'Aucune commande directe.';
+   message.textContent=data.length?(data.length===1?'1 commande':data.length+' commandes'):'Aucune commande A4 pour le moment.';
   }catch{message.textContent='Les commandes directes ne sont pas disponibles pour le moment.';}
   finally{busy=false;refresh.disabled=false;}
  }
