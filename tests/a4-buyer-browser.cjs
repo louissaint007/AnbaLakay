@@ -2,7 +2,7 @@ const {chromium,devices}=require('playwright'),assert=require('node:assert/stric
 const origin='http://localhost:26084',fileRoot=path.resolve(__dirname,'..');
 const product='11111111-1111-4111-8111-111111111111',owner='22222222-2222-4222-8222-222222222222',order='33333333-3333-4333-8333-333333333333';
 const info=pilot=>({enabled:true,pilot,product:{id:product,name:'Imprimer en A4',unit_price_minor:2500,currency:'HTG',minimum_minor:pilot?2500:75000}});
-const sdk=`export function createClient(){return {auth:{getUser:async()=>({data:{user:sessionStorage.fixtureAuth?{id:'${owner}'}:null}}),getSession:async()=>({data:{session:null}}),onAuthStateChange(){},signInWithPassword:async()=>{sessionStorage.fixtureAuth='yes';return {data:{}}}},rpc:async(n,v)=>window.fixtureRpc(n,v||{}),storage:{from:n=>({upload:async(p,b,o)=>window.fixtureUpload(n,p,b.type,o),remove:async()=>{throw Error('should not remove assets')}})}}}`;
+const sdk=`export function createClient(){return {auth:{getUser:async()=>({data:{user:sessionStorage.fixtureAuth?{id:'${owner}'}:null}}),getSession:async()=>({data:{session:{access_token:'fixture'}}}),onAuthStateChange(){},signInWithPassword:async()=>{sessionStorage.fixtureAuth='yes';return {data:{}}}},rpc:async(n,v)=>window.fixtureRpc(n,v||{}),storage:{from:n=>({upload:async(p,b,o)=>window.fixtureUpload(n,p,b.type,o),remove:async()=>{throw Error('should not remove assets')}})}}}`;
 (async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{
 for(const cfg of [{viewport:{width:1280,height:900}},devices['Pixel 5']]){
  const p=await b.newPage(cfg);let pilot=false,enabled=true,sw='awaiting_partner',pay=false,requests=[],uploads=[],current=null,submitFailed=false;const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -22,6 +22,7 @@ for(const cfg of [{viewport:{width:1280,height:900}},devices['Pixel 5']]){
    const data=u.pathname.endsWith('anbalakay_services')?[{slug:'impression',label:'Impression',active:true}]:u.pathname.endsWith('anbalakay_products')?[{id:product,name:'Ancien devis A4',artwork:'mug',price_htg:25,is_example:false,service_type:'impression',customization_type:'none'},{id:'44444444-4444-4444-8444-444444444444',name:'Autre produit',artwork:'shirt',price_htg:700,is_example:false,service_type:'impression',customization_type:'none'}]:[];
    return r.fulfill({json:data,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
   }
+  if(u.origin===origin&&u.pathname==='/api/wallet-live-pilot')return r.fulfill({json:{order_id:order,mode:'live',amount:25,currency:'HTG',state:'ready'}});
   if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
   const loc=path.join(fileRoot,u.pathname==='/'?'index.html':u.pathname);
   if(!fs.existsSync(loc))return r.fulfill({status:404,body:''});return r.fulfill({path:loc});

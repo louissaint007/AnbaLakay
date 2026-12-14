@@ -1,7 +1,10 @@
 begin;
+alter table public.anbalakay_quotes add column is_direct_a4 boolean not null default false;
+alter table public.anbalakay_orders add column is_direct_a4 boolean not null default false;
 create table private.anbalakay_a4_configuration (
  singleton boolean primary key default true check (singleton),
  enabled boolean not null default false,
+ pilot_only boolean not null default true,
  pilot_user uuid references auth.users(id),
  public_minimum_minor bigint not null default 75000 check(public_minimum_minor>=75000)
 );
@@ -41,7 +44,7 @@ revoke all on private.anbalakay_a4_configuration,private.anbalakay_a4_orders,pri
 create function private.anbalakay_a4_checkout_info() returns jsonb
 language sql stable security definer set search_path='' as $$
  select coalesce((
- select jsonb_build_object('enabled',c.enabled,'pilot',coalesce(auth.uid()=c.pilot_user,false),'product',
+ select jsonb_build_object('enabled',c.enabled and (not c.pilot_only or coalesce(auth.uid()=c.pilot_user,false)),'pilot',coalesce(auth.uid()=c.pilot_user,false),'sign_in_required',c.enabled and c.pilot_only and auth.uid() is null,'direct_mode',c.enabled,'product',
   jsonb_build_object('id',p.id,'name',p.name,'unit_price_minor',(p.price_htg*100)::bigint,
     'currency','HTG','minimum_quantity',p.min_quantity,'minimum_minor',
       case when auth.uid()=c.pilot_user then (p.price_htg*100)::bigint else c.public_minimum_minor end))
@@ -57,7 +60,10 @@ create function private.anbalakay_a4_row(p_order uuid) returns jsonb
 language sql stable security invoker set search_path='' as $$
  select jsonb_build_object('order_id',o.id,'total_minor',(o.amount_htg*100)::bigint,'currency','HTG',
   'state',case when o.payment_status='paye' then 'paid' else d.phase end,
-  'wallet_enabled',false,
+  'wallet_enabled', d.phase='ready_to_pay' and o.amount_htg=25 and o.payment_status='non_paye' and exists(
+    select 1 from private.anbalakay_a4_configuration c join public.anbalakay_wallet_live_pilot w on w.owner_id=c.pilot_user
+    where c.singleton and w.order_id=d.order_id and w.owner_id=d.buyer and w.state in ('ready','creating','pending','processing')
+  ),
   'created_at',o.created_at)
  from private.anbalakay_a4_orders d join public.anbalakay_orders o on o.id=d.order_id
  where d.order_id=p_order;
@@ -88,7 +94,7 @@ begin
  select d.order_id into oid from private.anbalakay_a4_orders d where d.buyer=buyer_id and d.request_id=p_request_id;
  if found then return private.anbalakay_a4_row(oid); end if;
  select * into conf from private.anbalakay_a4_configuration where singleton;
- if not coalesce(conf.enabled,false) then raise exception 'La commande directe est indisponible.'; end if;
+ if not coalesce(conf.enabled,false) or (conf.pilot_only and buyer_id is distinct from conf.pilot_user) then raise exception 'La commande directe est indisponible.'; end if;
  if loc not in ('Lalue','Delmas','Pétion-Ville','Port-au-Prince') then raise exception 'Choisissez votre zone.'; end if;
  if char_length(contents)>1000 then raise exception 'Les consignes dépassent 1 000 caractères.'; end if;
  select cp.* into p from public.anbalakay_products cp
@@ -96,6 +102,7 @@ begin
  join public.anbalakay_services t on t.slug=cp.service_type and t.active
  where cp.id='29af911d-cc63-4dbe-a09a-83c98e62e88d'::uuid and cp.is_published and not cp.is_example and cp.service_type='impression' and cp.price_htg>0;
  if not found then raise exception 'Cette impression est indisponible.'; end if;
+ if not exists(select 1 from public.anbalakay_admins) and not exists(select 1 from public.anbalakay_partner_members m where m.partner_id=p.partner_id) then raise exception 'L’imprimerie ne reçoit pas encore les commandes.'; end if;
  if p_quantity is null or p_quantity<greatest(p.min_quantity,1) then raise exception 'Vérifiez la quantité de feuilles.'; end if;
  total:=p.price_htg*p_quantity;
  if buyer_id is distinct from conf.pilot_user and total*100<conf.public_minimum_minor then raise exception 'Le minimum de commande est de % HTG.',conf.public_minimum_minor/100; end if;
@@ -106,11 +113,11 @@ begin
  then raise exception 'Ajoutez un fichier d’impression PNG valide.'; end if;
  -- The legacy quote row is a private persistence adapter only; this transaction creates the order immediately.
  -- Keep a technical quantity ceiling in the legacy adapter, not in the actual order (integer field).
- insert into public.anbalakay_quotes(user_id,product_id,quantity,zone,details,status,quoted_price,quoted_product_price,quoted_delivery_fee,fulfilment)
- values(buyer_id,p.id,least(p_quantity,100000),loc,coalesce(contents,'Aucune consigne particulière.'),'accepte',total,total,0,'pickup') returning id into qid;
+ insert into public.anbalakay_quotes(user_id,product_id,quantity,zone,details,status,quoted_price,quoted_product_price,quoted_delivery_fee,fulfilment,is_direct_a4)
+ values(buyer_id,p.id,least(p_quantity,100000),loc,coalesce(contents,'Aucune consigne particulière.'),'accepte',total,total,0,'pickup',true) returning id into qid;
  insert into public.anbalakay_quote_artworks(quote_id,user_id,storage_path) values(qid,buyer_id,p_storage_path);
- insert into public.anbalakay_orders(quote_id,user_id,partner_id,product_name,quantity,details,zone,amount_htg)
- values(qid,buyer_id,p.partner_id,p.name,p_quantity,coalesce(contents,'Aucune consigne particulière.'),loc,total) returning id into oid;
+ insert into public.anbalakay_orders(quote_id,user_id,partner_id,product_name,quantity,details,zone,amount_htg,is_direct_a4)
+ values(qid,buyer_id,p.partner_id,p.name,p_quantity,coalesce(contents,'Aucune consigne particulière.'),loc,total,true) returning id into oid;
  insert into private.anbalakay_a4_orders(order_id,buyer,request_id,shop,zone,instructions,phase)
  values(oid,buyer_id,p_request_id,p.partner_id,loc,contents,'awaiting_partner');
  return private.anbalakay_a4_row(oid);
@@ -121,7 +128,7 @@ create function private.anbalakay_a4_seller_orders() returns jsonb
 language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(x.payload order by x.created_at desc),'[]'::jsonb) from (
   select o.created_at,private.anbalakay_a4_row(o.id)||jsonb_build_object('quantity',o.quantity,
-   'instructions',d.instructions,'storage_path',a.storage_path,'partner_name',s.name,'zone',d.zone,
+   'instructions',d.instructions,'partner_id',d.shop,'storage_path',a.storage_path,'partner_name',s.name,'zone',d.zone,
    'reason',(select r.reason from private.anbalakay_a4_refusals r where r.order_id=o.id order by r.created_at desc limit 1)) payload
   from private.anbalakay_a4_orders d join public.anbalakay_orders o on o.id=d.order_id
   left join public.anbalakay_quote_artworks a on a.quote_id=o.quote_id
@@ -144,6 +151,7 @@ begin
  if d.phase<>'awaiting_partner' or not exists(select 1 from public.anbalakay_orders o where o.id=d.order_id and o.payment_status='non_paye' and o.status='a_confirmer')
  then raise exception 'Cette commande a déjà été traitée.'; end if;
  if p_accept then
+  if not exists(select 1 from public.anbalakay_partners p where p.id=d.shop and p.active) then raise exception 'Cette imprimerie est indisponible.'; end if;
   update private.anbalakay_a4_orders set phase='ready_to_pay' where order_id=d.order_id;
  else
   if char_length(why) not between 3 and 500 then raise exception 'Indiquez le motif du refus (3 à 500 caractères).'; end if;
@@ -165,7 +173,7 @@ declare d private.anbalakay_a4_orders%rowtype;
 begin
  select * into d from private.anbalakay_a4_orders where order_id=old.id;
  if not found then return new; end if;
- if new.partner_id is distinct from d.shop or (new.amount_htg,new.user_id,new.quote_id,new.quantity) is distinct from (old.amount_htg,old.user_id,old.quote_id,old.quantity)
+ if new.partner_id is distinct from d.shop or (new.amount_htg,new.user_id,new.quote_id,new.quantity,new.is_direct_a4) is distinct from (old.amount_htg,old.user_id,old.quote_id,old.quantity,old.is_direct_a4)
  then raise exception 'La commande directe ne peut pas être réaffectée ou modifiée ici.'; end if;
  if (new.status='annule')<>(d.phase='unavailable')
  or (new.status in ('en_preparation','pret','remis') and new.payment_status<>'paye')

@@ -61,5 +61,3 @@ export function renderDirectOrders({client,out,role='seller',doc=document}){
  }
  return load();
 }
-
-

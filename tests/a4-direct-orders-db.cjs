@@ -37,7 +37,7 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  const rpc=async(name,args=[])=> (await db.query('select public.anbalakay_a4_'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as data',args)).rows[0].data;
  const place=(u,qty,i,path=file(u,i))=>rpc('place_order',[qty,'Sans rognage',path,id(i),'Delmas']);
  await login(null); assert.equal((await rpc('checkout_info')).enabled,false); await assert.rejects(()=>place(a,1,1),/permission denied/);
- await login(); await db.exec(`update private.anbalakay_a4_configuration set enabled=true,pilot_user='${a}';
+ await login(); await db.exec(`update private.anbalakay_a4_configuration set enabled=true,pilot_only=false,pilot_user='${a}';
  insert into private.anbalakay_a4_routes values('Delmas','${q}',1)`);
  await login(null); assert.equal((await rpc('checkout_info')).product.minimum_minor,75000);
  await login(a); assert.equal((await rpc('checkout_info')).product.minimum_minor,2500);
@@ -62,6 +62,66 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  assert.equal((await rpc('decide',[publicOrder.order_id,false,'Stock épuisé'])).state,'awaiting_partner');
  await login(t); assert.equal((await rpc('decide',[publicOrder.order_id,false,'Machine en panne'])).state,'unavailable');
  await login(b); assert.equal((await rpc('order_status',[publicOrder.order_id])).state,'unavailable');
+ await login(); await db.exec("update private.anbalakay_a4_configuration set pilot_only=true");
+ await login(b); assert.equal((await rpc('checkout_info')).enabled,false);
+ await assert.rejects(()=>place(b,30,4),/indisponible/);
+ await login(a); assert.equal((await rpc('checkout_info')).enabled,true);
+ if(process.argv.includes('--browser'))await browserJourney(db,login,rpc);
  await db.close();
  console.log('PASS A4 direct SQL: anonymous rules, file ownership, 25/750, idempotency, access, decline, nearby fallback, acceptance, no fake paid, exhaustion.');
 })().catch(e=>{console.error(e);process.exit(1)});
+
+
+async function browserJourney(db,login,rpc) {
+ const {chromium,devices}=require('playwright'),fs=require('node:fs'),path=require('node:path');
+ const origin='http://localhost:26092',root=process.cwd();
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ const calls={checkout_info:[],my_orders:[],seller_orders:[],order_status:['p_order_id'],place_order:['p_quantity','p_instructions','p_storage_path','p_request_id','p_zone'],decide:['p_order_id','p_accept','p_reason']};
+ let serial=Promise.resolve();
+ function queue(task){const p=serial.then(task);serial=p.catch(()=>{});return p;}
+ async function setup(actor,seller=false){
+  const page=await browser.newPage(seller?{viewport:{width:1280,height:850}}:devices['Pixel 5']);
+  const mock=`export function createClient(){return {
+    auth:{getUser:async()=>({data:{user:{id:'${actor}',email:'example@localhost'}}}),getSession:async()=>({data:{session:null}}),onAuthStateChange(){}},
+    rpc:(n,x)=>window.sqlRpc(n,x||{}),storage:{from:()=>({upload:(k,b)=>window.sqlUpload(k,b.type,b.size),createSignedUrl:k=>window.sqlSign(k)})},
+    from(table){return {select(){return this},eq(){return this},order(){return this},limit(){return this},maybeSingle:async()=>({data:{partner_id:'${p}'}}),then(resolve){return Promise.resolve({data:[]}).then(resolve)}}}
+  }}`;
+  await page.exposeFunction('sqlRpc',(name,values)=>queue(async()=>{
+   const key=name.replace('anbalakay_a4_','');
+   if(!(key in calls))return {data:[]};
+   try{await login(actor);return {data:await rpc(key,calls[key].map(k=>values[k]))}}catch(e){return {error:{message:e.message}};}
+  }));
+  await page.exposeFunction('sqlUpload',(key,mime,size)=>queue(async()=>{
+   assert(key.startsWith(actor+'/'));await login();await db.query("insert into storage.objects(bucket_id,name,metadata) values('anbalakay-quote-artwork',$1,$2)",[key,{mimetype:mime,size}]);return {data:{path:key}};
+  }));
+  await page.exposeFunction('sqlSign', key=>queue(async()=>{
+   await login(actor);const orders=await rpc('seller_orders');assert(orders.some(x=>x.storage_path===key));
+   return {data:{signedUrl:'https://fixture.invalid/private-a4-image'}};
+  }));
+  await page.route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('supabase-js'))return r.fulfill({contentType:'text/javascript',body:mock});
+   if(u.hostname.endsWith('.supabase.co'))return r.fulfill({json:[],headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
+   if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
+   const loc=path.join(root,u.pathname==='/'?'index.html':u.pathname);
+   return fs.existsSync(loc)?r.fulfill({path:loc}):r.fulfill({status:404,body:''});
+  });
+  return page;
+ }
+ try {
+   const buyer=await setup(a),shop=await setup(s,true),unassigned=await setup(t,true);
+   await buyer.goto(origin+'/#collections'); await buyer.getByRole('link',{name:'Commander une impression A4'}).click();
+   await buyer.locator('#a4-order-form').waitFor(); await buyer.locator('[name=zone]').selectOption('Lalue');
+   await buyer.locator('[name=instructions]').fill('Contrôle de bout en bout');
+   const png=await buyer.evaluate(()=>{const c=document.createElement('canvas');c.width=48;c.height=48;c.getContext('2d').fillRect(0,0,48,48);return c.toDataURL().split(',')[1]});
+   await buyer.locator('input[type=file]').setInputFiles({name:'synthetique.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+   await buyer.locator('#a4-file-preview').waitFor();
+   await buyer.locator('#a4-submit').click(); await buyer.locator('#a4-order-state').getByText(/Commande reçue/).waitFor();
+   await unassigned.goto(origin+'/partner.html');await unassigned.locator('#seller-direct-orders [role=status]').getByText(/commande\(s\) directe/).waitFor(); assert.equal(await unassigned.getByText('Contrôle de bout en bout',{exact:true}).count(),0);
+   await shop.goto(origin+'/partner.html'); const row=shop.locator('#seller-direct-orders .row').filter({hasText:'Contrôle de bout en bout'});await row.getByRole('button',{name:'Ouvrir le fichier'}).click();await row.getByRole('link',{name:'Télécharger le fichier'}).waitFor();await row.getByRole('button',{name:'Accepter la commande'}).click();
+   await row.getByText('Acceptée, en attente du paiement',{exact:true}).waitFor();
+   await buyer.getByRole('button',{name:'Actualiser le statut'}).click(); await buyer.locator('#a4-order-state').getByText(/a accepté/).waitFor();
+   assert.equal(await buyer.locator('#a4-wallet').isVisible(),false);
+   console.log('PASS integrated Chromium mobile buyer → real migration on isolated Postgres → assigned shop desktop opens file and accepts → same buyer sees acceptance (no charge).');
+ } finally {await browser.close();}
+}

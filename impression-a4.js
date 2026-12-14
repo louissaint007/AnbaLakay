@@ -14,7 +14,7 @@ const labels={
  unavailable:'Cette commande ne peut pas être traitée pour le moment.',
  paid:'Paiement confirmé par AnbaLakay.'
 };
-let info=null,user=null,pending=null,active=null,busy=false;
+let info=null,user=null,pending=null,active=null,busy=false,previewUrl=null;
 const set=(key,value)=>{try{sessionStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
 const get=key=>{try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch{return null}};
 const del=key=>{try{sessionStorage.removeItem(key)}catch{}};
@@ -23,7 +23,7 @@ function compute(){
  const q=quantity();
  const total=info&&q!==null?q*info.product.unit_price_minor:NaN;
  $('a4-total').textContent=Number.isSafeInteger(total)?htg(total):'—';
- const valid=Number.isSafeInteger(total)&&total>=info.product.minimum_minor;
+ const valid=Number.isSafeInteger(total)&&total>=info.product.minimum_minor&&q>=(info.product.minimum_quantity||1);
  $('a4-min-note').textContent=valid?'Le prix final est vérifié par AnbaLakay.':info?'Le minimum est de '+htg(info.product.minimum_minor)+'.':'';
  submit.disabled=busy||(!pending?.uploaded&&!valid);
  return valid;
@@ -39,9 +39,24 @@ function show(x,focus=false){
  active=x;set(activeKey,{owner:user.id,id:x.order_id});panel.hidden=true;result.hidden=false;
  $('a4-order-total').textContent=htg(x.total_minor);$('a4-order-state').textContent=labels[x.state];
  const allowed=x.state==='ready_to_pay'&&x.wallet_enabled===true&&info?.pilot===true&&x.total_minor===2500;
- wallet.hidden=!allowed;
- $('a4-wallet-note').textContent=allowed?'Le paiement pilote ne se fait qu’après votre autorisation explicite.':x.state==='ready_to_pay'?'Le paiement en ligne n’est pas ouvert pour cette commande. Aucun débit n’a été effectué.':'';
+ wallet.hidden=true;
+ if(allowed)void verifyWallet(x.order_id);
+ $('a4-wallet-note').textContent=allowed?'Vérification du paiement en ligne…':x.state==='ready_to_pay'?'Le paiement en ligne n’est pas ouvert pour cette commande. Aucun débit n’a été effectué.':'';
  if(focus)$('a4-result-title').focus();
+}
+async function verifyWallet(id){
+ try{
+  const {data}=await c.auth.getSession();
+  if(!data?.session?.access_token)throw Error('sign_in');
+  const r=await fetch('/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({operation:'status'})});
+  if(!r.ok)throw Error('unavailable');
+  const p=await r.json();
+  if(p.order_id!==id||p.mode!=='live'||p.amount!==25||p.currency!=='HTG'||!['ready','creating','pending','processing'].includes(p.state))throw Error('mismatch');
+  if(active?.order_id!==id||active?.state!=='ready_to_pay')return;
+  wallet.hidden=false;$('a4-wallet-note').textContent='Vérifiez le montant sur la page de paiement avant de confirmer.';
+ }catch{
+  if(active?.order_id===id&&active?.state==='ready_to_pay')$('a4-wallet-note').textContent='Le paiement en ligne n’est pas ouvert pour cette commande. Aucun nouveau débit n’a été lancé.';
+ }
 }
 async function historyList(){
  const {data,error}=await c.rpc('anbalakay_a4_my_orders');
@@ -79,6 +94,15 @@ function renderPending(){
  if(pending){form.elements.quantity.value=pending.quantity;form.elements.instructions.value=pending.instructions;form.elements.zone.value=pending.zone}
  submit.textContent=locked?'Vérifier et reprendre l’envoi':'Envoyer à l’imprimerie';compute();
 }
+function clearPreview(){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;$('a4-preview-img').removeAttribute('src');$('a4-file-preview').hidden=true;}
+form.elements.upload.addEventListener('change',()=>{
+ clearPreview();
+ const f=form.elements.upload.files[0];
+ if(!f)return;
+ if(!mime.includes(f.type)||f.size<=0||f.size>5*1024*1024){msg.textContent='Choisissez une image JPG, PNG ou WebP de 5 Mo maximum.';form.elements.upload.value='';return;}
+ previewUrl=URL.createObjectURL(f);
+ $('a4-preview-name').textContent=f.name;$('a4-preview-img').src=previewUrl;$('a4-file-preview').hidden=false;msg.textContent='';
+});
 form.elements.quantity.addEventListener('input',compute);
 form.onsubmit=async e=>{
  e.preventDefault();if(busy||active)return;
@@ -103,7 +127,7 @@ form.onsubmit=async e=>{
   msg.textContent='Envoi à l’imprimerie…';
   const {data,error}=await c.rpc('anbalakay_a4_place_order',{p_quantity:pending.quantity,p_instructions:pending.instructions,p_storage_path:pending.path,p_request_id:pending.id,p_zone:pending.zone});
   if(error||!validOrder(data))throw Error('order_uncertain');
-  del(orderKey);pending=null;form.reset();msg.textContent='';show(data,true);void historyList();
+  del(orderKey);pending=null;form.reset();clearPreview();msg.textContent='';show(data,true);void historyList();
  }catch(error){
   const code=error?.message;
   msg.textContent=code==='format'||code==='dimensions'||code==='png'?'Fichier invalide ou trop volumineux. Choisissez un JPG, PNG ou WebP de 5 Mo maximum.':code==='storage'?'Votre navigateur ne peut pas conserver la demande. Le fichier joint n’a pas été effacé.':code==='same_file'?'Sélectionnez le même fichier pour reprendre sans doublon.':code==='upload'?'L’envoi du fichier n’a pas été confirmé. Sélectionnez de nouveau le même fichier et réessayez.':'L’envoi de la commande n’a pas été confirmé. Reprenez la même demande : aucun paiement n’est déclenché.';
@@ -124,7 +148,7 @@ async function init(){
    info=data;$('a4-title').textContent=info.product.name||'Impression A4';$('a4-unit').textContent=htg(info.product.unit_price_minor);$('a4-min').textContent=htg(info.product.minimum_minor);
   }
   if(!user){
-   login.hidden=!info;msg.textContent=info?'Connectez-vous pour envoyer votre commande et consulter son statut.':'L’impression A4 en ligne n’est pas disponible pour le moment.';return
+   login.hidden=!info&&data?.sign_in_required!==true;msg.textContent=!login.hidden?'Connectez-vous pour envoyer votre commande et consulter son statut.':'L’impression A4 en ligne n’est pas disponible pour le moment.';return
   }
   login.hidden=true;
   const saved=get(orderKey);pending=saved?.owner===user.id&&ids.test(saved.id||'')?saved:null;
@@ -133,7 +157,7 @@ async function init(){
    const r=await c.rpc('anbalakay_a4_order_status',{p_order_id:remembered.id});
    if(!r.error&&validOrder(r.data)){show(r.data);msg.textContent='';void historyList();return}
   }
-  if(info){panel.hidden=false;form.elements.quantity.value=Math.ceil(info.product.minimum_minor/info.product.unit_price_minor);renderPending();msg.textContent=pending?.uploaded?'Une demande attend une confirmation. Reprenez-la sans créer de doublon.':''}
+  if(info){panel.hidden=false;form.elements.quantity.value=Math.max(info.product.minimum_quantity||1,Math.ceil(info.product.minimum_minor/info.product.unit_price_minor));renderPending();msg.textContent=pending?.uploaded?'Une demande attend une confirmation. Reprenez-la sans créer de doublon.':''}
   else msg.textContent='L’impression A4 en ligne n’est pas disponible pour le moment.';
   void historyList();
  }catch{msg.textContent='AnbaLakay ne peut pas charger ce service pour le moment.'}
