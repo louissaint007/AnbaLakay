@@ -62,3 +62,16 @@
 .designer-art-clip{position:absolute;inset:0;overflow:hidden}
 
 .designer-print-zone.has-artwork{cursor:grab}.designer-print-zone.dragging{cursor:grabbing}.designer-model-pvc .designer-template-frame{background:#fff;box-shadow:3px 4px 0 #bcc0c4,7px 10px 18px #0002;border-radius:0;outline:1px solid #73787b}.designer-filename{overflow-wrap:anywhere;margin:10px 0}.designer-plain-preview{display:block;width:min(100%,320px);height:auto;margin:auto}.designer-plain-preview+button{margin-top:12px}
+
+/* AnbaLakay print studio: visual layer only. All artwork geometry stays above. */
+.designer-dialog{--studio-ink:#172239;--studio-muted:#505d75;--studio-line:#dce3ee;--studio-blue:#005fc7;--studio-pale:#eaf3ff;border:1px solid #e4e9f2;color:var(--studio-ink);box-shadow:0 24px 80px #12243d32}
+.designer-dialog::backdrop{background:#10203988}
+.designer-dialog .designer-header{margin-bottom:26px}.designer-header span{color:#004f9e;letter-spacing:.12em}.designer-header h2{letter-spacing:-.055em;max-width:20ch}.designer-header p,.designer-step p,.designer-hint,.designer-disclaimer,.designer-preview-caption span{color:var(--studio-muted)}
+.designer-close{width:44px;height:44px;background:#eff4fb;color:#192941;cursor:pointer}
+.designer-preview{background:linear-gradient(135deg,#f8faff,#eaf1fc);border:1px solid var(--studio-line);border-radius:20px}
+.designer-step>span{background:var(--studio-pale);color:#004f9e}.designer-upload{display:grid;place-items:center;min-height:48px;background:#f3f8ff;border-color:#91acd0;color:#004f9e;border-radius:12px}.designer-upload:hover{background:#eaf3ff}
+.designer-controls input[type=number],.designer-controls select,.designer-controls textarea,.designer-template-head select{min-height:44px;border-color:#adbdd2;color:var(--studio-ink)}
+.designer-dialog .designer-add{min-height:46px;background:var(--studio-blue);color:#fff;border-color:transparent;border-radius:999px}.designer-dialog .designer-add:hover{background:#004da3}
+.designer-views button,.designer-sides button,.designer-preview-kind button,.designer-orbit-buttons button,.designer-layer-tools button{min-height:44px;border-color:#b9cbe2;color:var(--studio-ink)}
+.designer-views button[aria-pressed=true],.designer-sides button[aria-pressed=true],.designer-preview-kind button[aria-pressed=true]{background:var(--studio-blue);border-color:var(--studio-blue);color:#fff}
+@media(max-width:700px){.designer-dialog{border:0}.designer-dialog .designer-header{margin-bottom:18px}.designer-preview{border-radius:15px}.designer-shell{padding-inline:16px}}
