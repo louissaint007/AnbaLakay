@@ -1,6 +1,43 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anbalakay — Espaces de travail</title><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="console-workspace.css?v=1"><link rel="stylesheet" href="console-entry.css?v=1"></head><body class="auth-pending console-workspace console-overview">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anbalakay — Espaces de travail</title><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="console-workspace.css?v=1"><link rel="stylesheet" href="console-entry.css?v=1"><link rel="stylesheet" href="pilotage-admin.css?v=2"></head><body class="auth-pending console-workspace console-overview">
 
 <header class="top"><a class="brand" href="index.html"><span class="logo">a.</span><span>AnbaLakay</span></a><span class="workspace-context">Administration</span><div class="top-right"><a class="top-manage" href="gestion.html">Gestion</a><a class="top-store" href="index.html">Boutique</a><details class="account-menu"><summary aria-label="Ouvrir le menu du profil"><span class="account-avatar">A</span><span class="account-name">Mon compte</span><span class="account-chevron" aria-hidden="true"></span></summary><div class="account-popover"><div class="account-title">Mon compte <small>Administration</small></div><a href="profil.html">Mon profil et paramètres</a><button id="logout" type="button">Déconnexion</button></div></details></div></header>
 <div class="layout"><aside><div class="label">ESPACE ADMINISTRATION</div><h1>Pilotage</h1><p>Vos commandes, offres et entreprises.</p><div class="sidebar-label">NAVIGATION</div><nav id="side-nav" aria-label="Espaces de gestion"></nav></aside>
-<main><section class="task-home" aria-labelledby="task-home-title"><h2 class="task-title" id="task-home-title">Commencer ici</h2><p class="task-intro">Traitez une commande reçue ou mettez à jour la boutique.</p><nav class="quick-actions" aria-label="Actions principales"><a class="button" href="gestion.html#commandes-recues">Ouvrir les commandes</a><a href="gestion.html#catalogue-gestion">Gérer le catalogue</a></nav></section><div id="main-content"></div></main></div>
-<dialog id="detail"><button class="close" aria-label="Fermer">×</button><div id="detail-content"></div></dialog><script src="supabase-config.js"></script><script type="module" src="admin-auth.js"></script><script src="dashboard.js?v=direct-a4-1"></script></body></html>
+<main><section class="task-home" aria-labelledby="task-home-title"><h2 class="task-title" id="task-home-title">Commencer ici</h2><p class="task-intro">Traitez une commande reçue ou mettez à jour la boutique.</p><nav class="quick-actions" aria-label="Actions principales"><a class="button" href="gestion.html#commandes-recues">Ouvrir les commandes</a><a href="gestion.html#catalogue-gestion">Gérer le catalogue</a></nav></section><section class="pilotage" aria-labelledby="pilot-title" id="pilotage-business">
+ <header class="pilot-head"><div><div class="kicker">ANBALAKAY · ADMINISTRATION</div><h2 id="pilot-title">Statistiques et finances</h2><p>Voyez ce qui rentre, ce qui reste dû et comment les commandes avancent.</p></div><button class="button secondary" id="pilot-refresh" type="button">Actualiser</button></header>
+ <p data-pilot="result" role="status">Chargement des indicateurs…</p>
+ <div data-pilot-content hidden>
+  <div class="pilot-cards pilot-activity"><article><small>Commandes A4 envoyées</small><strong data-pilot="submitted"></strong><small>Sur les 30 derniers jours</small></article><article><small>Commandes acceptées</small><strong data-pilot="accepted"></strong><small data-pilot="accepted-detail"></small></article><article><small>Encaissements enregistrés</small><strong data-pilot="paidgross"></strong><small data-pilot="paid-note"></small></article><article><small>Pages vues</small><strong data-pilot="views"></strong><small data-pilot="traffic-detail"></small></article></div>
+  <div class="pilot-cards">
+   <article><small>Bénéfice rapproché</small><strong data-pilot="profit"></strong><small>Commandes remises et frais vérifiés</small></article>
+   <article><small>Bénéfice restant à retirer</small><strong data-pilot="available"></strong><small>Suivi interne, pas le solde Tranzak</small></article>
+   <article><small>Retraits enregistrés</small><strong data-pilot="withdrawn"></strong><small>Retraits personnels faits sur Tranzak</small></article>
+   <article><small>Montant fournisseur dû connu</small><strong data-pilot="due"></strong><small>Hors commandes sans coût confirmé</small></article>
+  </div>
+  <div class="pilot-block"><h3>Argent et retraits</h3><p class="pilot-note">Commandes payées non rapprochées : <strong data-pilot="unreconciled"></strong>. Le bénéfice rapproché déduit le coût convenu et les frais vérifiés d’encaissement et de versement. Il n’inclut pas vos autres dépenses.</p>
+   <details><summary>Enregistrer un retrait déjà payé sur Tranzak</summary>
+    <form id="pilot-withdraw"><label>Référence Tranzak<input name="reference" required minlength="3" maxlength="100" autocomplete="off"></label>
+     <label>Montant total débité, frais inclus (HTG)<input name="amount" required inputmode="decimal" maxlength="13" autocomplete="off"></label>
+     <button class="button" type="submit" disabled>Enregistrer le retrait</button><p role="status"></p>
+    </form>
+   </details>
+   <div class="pilot-table" tabindex="0" role="region" aria-label="Retraits enregistrés"><table><thead><tr><th scope="col">Enregistré le</th><th scope="col">Référence</th><th scope="col">Montant</th></tr></thead><tbody data-pilot="withdrawals"></tbody></table></div>
+  </div>
+  <div class="pilot-block"><h3>Commandes reçues par les imprimeries</h3><p class="pilot-note">30 derniers jours · parcours A4 direct. Une commande réaffectée compte chez chaque imprimerie qui l’a reçue.</p>
+   <div class="pilot-cards">
+    <article><small>En attente</small><strong data-pilot="awaiting"></strong><small>En attente d’une réponse</small></article>
+    <article><small>Refus par les imprimeries</small><strong data-pilot="refusals"></strong><small><span data-pilot="unavailable"></span> commandes sans solution</small></article>
+   </div>
+   <div class="pilot-table" tabindex="0" role="region" aria-label="Commandes par imprimerie"><table><thead><tr><th scope="col">Imprimerie</th><th scope="col">Reçues</th><th scope="col">Acceptées</th><th scope="col">Refusées</th></tr></thead><tbody data-pilot="partners"></tbody></table></div>
+  </div>
+  <div class="pilot-block"><h3>Trafic de la boutique</h3><p class="pilot-note">Comptage indicatif des 30 derniers jours, à partir de l’installation. Il compte les affichages des deux pages, pas des personnes uniques.</p></div>
+  <div class="pilot-block"><h3>Supabase · Plan gratuit</h3><p class="pilot-note">Alerte visuelle dès 80 %. La taille de la base est mesurée ici ; les autres valeurs se relèvent dans l’onglet <a href="https://supabase.com/dashboard/organizations">Usage de Supabase</a>. Les pages vues ne sont pas un quota Supabase.</p>
+   <ul data-pilot="quotas" class="pilot-quota"></ul>
+   <details><summary>Reporter une mesure Supabase</summary><form id="pilot-usage">
+    <label>Mesure<select name="metric"><option value="storage">Stockage de fichiers, en Mo</option><option value="egress">Trafic non mis en cache, en Go</option><option value="cached">Trafic mis en cache, en Go</option><option value="mau">Utilisateurs actifs mensuels</option></select></label>
+    <label>Consommation actuelle<input type="number" name="usage" min="0" max="100000000" step="0.001" required></label>
+    <button class="button" type="submit">Enregistrer le relevé</button><p role="status"></p>
+   </form></details>
+  </div>
+ </div>
+</section><div id="main-content"></div></main></div>
+<dialog id="detail"><button class="close" aria-label="Fermer">×</button><div id="detail-content"></div></dialog><script src="supabase-config.js"></script><script type="module" src="admin-auth.js"></script><script src="pilotage-admin.js?v=2"></script><script src="dashboard.js?v=pilotage-2"></script></body></html>
