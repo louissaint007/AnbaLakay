@@ -27,6 +27,109 @@
    row.append(...cells.map(x=>make('td',x))); body.append(row);
   }
  }
+ const calendar = new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Port-au-Prince'});
+ const shortDay = new Intl.DateTimeFormat('fr-HT',{day:'numeric',month:'short',timeZone:'UTC'});
+ const displayDay = iso => shortDay.format(new Date(iso+'T12:00:00Z'));
+ const pages = ['boutique','impression-a4'];
+ const count = n => Math.max(0, Number(n)||0);
+ function dayKey(value) {
+  const parts = Object.fromEntries(calendar.formatToParts(new Date(value)).map(p=>[p.type,p.value]));
+  return parts.year+'-'+parts.month+'-'+parts.day;
+ }
+ function trafficWindow(data,range) {
+  const today=Date.parse(dayKey(data.as_of)+'T12:00:00Z');
+  return Array.from({length:range},(_,i)=>new Date(today-(range-1-i)*86400000).toISOString().slice(0,10));
+ }
+ function legend(entries) {
+  const keys=make('div',''); keys.className='pilot-legend';
+  for(const [label,color] of entries) {
+   const key=make('span',''), dot=make('i',''); dot.className=color; dot.setAttribute('aria-hidden','true');
+   key.append(dot,document.createTextNode(label)); keys.append(key);
+  }
+  return keys;
+ }
+ function svg(tag,attrs) {
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [attr,val] of Object.entries(attrs))node.setAttribute(attr,val);
+  return node;
+ }
+ function renderTraffic(root,data,range) {
+  const region=root.querySelector('[data-pilot-chart="traffic"]');
+  const details=root.querySelector('[data-pilot-traffic-details]');
+  const recent=new Map();
+  for(const t of data.traffic??[]) {
+   if(!pages.includes(t.page))continue;
+   if(!recent.has(t.day))recent.set(t.day,[0,0]);
+   recent.get(t.day)[pages.indexOf(t.page)]+=count(t.views);
+  }
+  const first=[...recent.keys()].sort()[0];
+  const dates=trafficWindow(data,range);
+  const values=dates.map(d=>first&&d>=first?(recent.get(d)??[0,0]):null);
+  const total=values.reduce((n,v)=>n+(v?.[0]??0)+(v?.[1]??0),0);
+  region.replaceChildren();
+  details.hidden=!values.some(Boolean);
+  rows(root,'traffic-days',dates.map((key,i)=>[displayDay(key),...(values[i]?.map(fmt)??['—','—'])]),'Aucune mesure.');
+  if(details.hidden) {
+   const note=make('p','Aucune page vue enregistrée sur cette période.'); note.className='pilot-chart-empty'; region.append(note); return;
+  }
+  const heading=make('p',fmt(total)+' page'+(total===1?' vue':'s vues')+' · '+range+' jours'); heading.className='pilot-chart-total';
+  const keys=legend([['Boutique','graph-blue'],['Impression A4','graph-teal']]);
+  const plot=make('div',''); plot.className='pilot-plot'; plot.setAttribute('aria-hidden','true');
+  const y=make('div',''); y.className='pilot-axis-y';
+  const peak=Math.max(2,...values.map(v=>v?v[0]+v[1]:0));
+  const step=Math.max(1,Math.ceil(peak/2));
+  const ceiling=step*2;
+  y.append(...[ceiling,step,0].map(n=>make('span',fmt(n))));
+  const width=600,height=155,dx=width/range;
+  const drawing=svg('svg',{viewBox:'0 0 '+width+' '+height,preserveAspectRatio:'none'});
+  const unmeasured=values.filter(v=>v===null).length;
+  if(unmeasured)drawing.append(svg('rect',{x:0,y:0,width:unmeasured*dx,height,class:'graph-unmeasured'}));
+  for(const level of [0,height/2,height])drawing.append(svg('line',{x1:0,x2:width,y1:level,y2:level}));
+  values.forEach((v,i)=>{
+   if(!v)return;
+   let base=height;
+   v.forEach((n,j)=>{
+    if(!n)return;
+    const h=height*n/ceiling;
+    const bar=svg('rect',{x:i*dx+dx*.19,y:base-h,width:dx*.62,height:h,class:j?'graph-teal':'graph-blue'});
+    const tip=svg('title',{}); tip.textContent=displayDay(dates[i])+' · '+(j?'Impression A4':'Boutique')+' : '+fmt(n); bar.append(tip);
+    drawing.append(bar);
+    base-=h;
+   });
+  });
+  const x=make('div',''); x.className='pilot-axis-x';
+  x.append(...[dates[0],dates[Math.floor(range/2)],dates[range-1]].map(d=>make('span',displayDay(d))));
+  plot.append(y,drawing,x);
+  region.append(heading,keys,plot);
+  if(values.some(v=>v===null)) {
+   const note=make('p','Première page vue enregistrée le '+displayDay(first)+' ; les jours précédents ne sont pas comptés.');
+   note.className='pilot-chart-note'; region.append(note);
+  }
+ }
+ function renderPartners(root,data) {
+  const region=root.querySelector('[data-pilot-chart="partners"]');
+  region.replaceChildren();
+  if(!data.length) {
+   const p=make('p','Aucune imprimerie n’a reçu de commande sur cette période.'); p.className='pilot-chart-empty'; region.append(p); return;
+  }
+  const top=data.slice(0,5);
+  const metrics=[['Reçues','submitted','graph-blue'],['Acceptées','accepted','graph-teal'],['Refusées','refused','graph-rust']];
+  const scale=Math.max(1,...top.flatMap(row=>metrics.map(([,key])=>count(row[key]))));
+  const chart=make('ul',''); chart.className='pilot-shop-chart'; chart.setAttribute('aria-label','Comparaison des commandes par imprimerie');
+  for(const p of top) {
+   const li=make('li',''); li.className='pilot-shop-group'; li.append(make('strong',p.name));
+   for(const [label,key,color] of metrics) {
+    const line=make('div',''); line.className='pilot-shop-metric '+color;
+    const meter=make('meter',''); meter.max=scale; meter.value=count(p[key]); meter.setAttribute('aria-hidden','true');
+    line.append(make('span',label),meter,make('b',fmt(p[key]))); li.append(line);
+   }
+   chart.append(li);
+  }
+  region.append(chart);
+  if(data.length>top.length) {
+   const p=make('p','Les 5 imprimeries qui ont reçu le plus de commandes. La liste complète est ci-dessous.'); p.className='pilot-chart-note'; region.append(p);
+  }
+ }
  function render(root,data) {
   const profit=data.profit, calc=profit.earned_minor!=null;
   const available=calc?Math.max(0,profit.earned_minor-profit.withdrawn_minor):null;
@@ -42,11 +145,13 @@
   field(root,'accepted-detail',data.orders.submitted ? fmt(Math.round(100*data.orders.accepted/data.orders.submitted))+' % des commandes' : 'Pas encore de commandes');
   field(root,'awaiting',fmt(data.orders.awaiting));
   field(root,'refusals',fmt(data.orders.refusals));
-  field(root,'unavailable',fmt(data.orders.unavailable));
-  const totals = Object.fromEntries(['boutique','impression-a4'].map(page=>[page,data.traffic.filter(t=>t.page===page).reduce((sum,t)=>sum+Number(t.views),0)]));
+  field(root,'unavailable',fmt(data.orders.unavailable)+' commande'+(data.orders.unavailable===1?'':'s')+' sans solution');
+  const windowDays=new Set(trafficWindow(data,30));
+  const totals=Object.fromEntries(pages.map(page=>[page,(data.traffic??[]).filter(t=>t.page===page&&windowDays.has(t.day)).reduce((sum,t)=>sum+count(t.views),0)]));
   field(root,'views',fmt(totals.boutique+totals['impression-a4']));
   field(root,'traffic-detail','Boutique : '+fmt(totals.boutique)+' · Impression A4 : '+fmt(totals['impression-a4']));
   rows(root,'partners',(data.orders.partners??[]).map(p=>[p.name,fmt(p.submitted),fmt(p.accepted),fmt(p.refused)]),'Aucune commande envoyée aux imprimeries sur cette période.');
+  renderPartners(root,data.orders.partners??[]);
   rows(root,'withdrawals',data.withdrawals.map(w=>[day(w.created_at),w.reference,money(w.amount_minor)]),'Aucun retrait enregistré ici.');
   const action=root.querySelector('#pilot-withdraw button');
   action.disabled=!(available>0);
@@ -75,10 +180,18 @@
   if (!root || !db || root.dataset.mounted === 'oui') return;
   root.dataset.mounted='oui';
   const result=root.querySelector('[data-pilot="result"]'), content=root.querySelector('[data-pilot-content]');
+  let snapshot=null;
+  let range=30;
+  const periods=[...root.querySelectorAll('[data-days]')];
+  for(const button of periods)button.addEventListener('click',()=>{
+   range=Number(button.dataset.days);
+   for(const item of periods)item.setAttribute('aria-pressed',String(item===button));
+   if(snapshot)renderTraffic(root,snapshot,range);
+  });
   async function refresh() {
    const {data,error}=await db.rpc('anbalakay_pilotage_snapshot');
    if(error||!data) {content.hidden=true; result.textContent='Impossible de charger le tableau de bord. Réessayez dans un instant.';return false;}
-   render(root,data); content.hidden=false; result.textContent=''; return true;
+   render(root,data); renderTraffic(root,data,range); snapshot=data; content.hidden=false; result.textContent=''; return true;
   }
   const retry=root.querySelector('#pilot-refresh');retry.onclick=async()=>{retry.disabled=true;try{await refresh();}catch{result.textContent='Le tableau de bord ne répond pas.';}finally{retry.disabled=false;}};
   retry.click();

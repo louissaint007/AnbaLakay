@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anbalakay — Espaces de travail</title><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="console-workspace.css?v=1"><link rel="stylesheet" href="console-entry.css?v=1"><link rel="stylesheet" href="pilotage-admin.css?v=2"></head><body class="auth-pending console-workspace console-overview">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anbalakay — Espaces de travail</title><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="console-workspace.css?v=1"><link rel="stylesheet" href="console-entry.css?v=1"><link rel="stylesheet" href="pilotage-admin.css?v=3"></head><body class="auth-pending console-workspace console-overview">
 
 <header class="top"><a class="brand" href="index.html"><span class="logo">a.</span><span>AnbaLakay</span></a><span class="workspace-context">Administration</span><div class="top-right"><a class="top-manage" href="gestion.html">Gestion</a><a class="top-store" href="index.html">Boutique</a><details class="account-menu"><summary aria-label="Ouvrir le menu du profil"><span class="account-avatar">A</span><span class="account-name">Mon compte</span><span class="account-chevron" aria-hidden="true"></span></summary><div class="account-popover"><div class="account-title">Mon compte <small>Administration</small></div><a href="profil.html">Mon profil et paramètres</a><button id="logout" type="button">Déconnexion</button></div></details></div></header>
 <div class="layout"><aside><div class="label">ESPACE ADMINISTRATION</div><h1>Pilotage</h1><p>Vos commandes, offres et entreprises.</p><div class="sidebar-label">NAVIGATION</div><nav id="side-nav" aria-label="Espaces de gestion"></nav></aside>
@@ -6,7 +6,27 @@
  <header class="pilot-head"><div><div class="kicker">ANBALAKAY · ADMINISTRATION</div><h2 id="pilot-title">Statistiques et finances</h2><p>Voyez ce qui rentre, ce qui reste dû et comment les commandes avancent.</p></div><button class="button secondary" id="pilot-refresh" type="button">Actualiser</button></header>
  <p data-pilot="result" role="status">Chargement des indicateurs…</p>
  <div data-pilot-content hidden>
-  <div class="pilot-cards pilot-activity"><article><small>Commandes A4 envoyées</small><strong data-pilot="submitted"></strong><small>Sur les 30 derniers jours</small></article><article><small>Commandes acceptées</small><strong data-pilot="accepted"></strong><small data-pilot="accepted-detail"></small></article><article><small>Encaissements enregistrés</small><strong data-pilot="paidgross"></strong><small data-pilot="paid-note"></small></article><article><small>Pages vues</small><strong data-pilot="views"></strong><small data-pilot="traffic-detail"></small></article></div>
+  <div class="pilot-cards pilot-activity"><article><small>Commandes A4 envoyées</small><strong data-pilot="submitted"></strong><small>Sur les 30 derniers jours</small></article><article><small>Commandes acceptées</small><strong data-pilot="accepted"></strong><small data-pilot="accepted-detail"></small></article><article><small>Encaissements enregistrés</small><strong data-pilot="paidgross"></strong><small data-pilot="paid-note"></small></article><article><small>Pages vues</small><strong data-pilot="views"></strong><small>Sur les 30 derniers jours</small><small data-pilot="traffic-detail"></small></article></div>
+  <section class="pilot-block pilot-visual" aria-labelledby="pilot-traffic-title">
+   <div class="pilot-visual-head">
+    <div><h3 id="pilot-traffic-title">Trafic jour par jour</h3><p class="pilot-note">Pages vues sur la boutique et l’impression A4, pas des visiteurs uniques.</p></div>
+    <div class="pilot-period" role="group" aria-label="Période du trafic">
+     <button type="button" data-days="7" aria-pressed="false" aria-controls="pilot-traffic-figure">7 jours</button>
+     <button type="button" data-days="30" aria-pressed="true" aria-controls="pilot-traffic-figure">30 jours</button>
+    </div>
+   </div>
+   <div id="pilot-traffic-figure" aria-live="polite"><div data-pilot-chart="traffic"></div></div>
+   <details data-pilot-traffic-details hidden><summary>Voir les chiffres par jour</summary><div class="pilot-table" tabindex="0" role="region" aria-label="Pages vues par jour"><table><thead><tr><th scope="col">Date</th><th scope="col">Boutique</th><th scope="col">A4</th></tr></thead><tbody data-pilot="traffic-days"></tbody></table></div></details>
+  </section>
+  <div class="pilot-block"><h3>Commandes reçues par les imprimeries</h3><p class="pilot-note">30 derniers jours · parcours A4 direct. Une commande réaffectée compte chez chaque imprimerie qui l’a reçue.</p>
+   <div class="pilot-cards">
+    <article><small>En attente</small><strong data-pilot="awaiting"></strong><small>En attente d’une réponse</small></article>
+    <article><small>Refus par les imprimeries</small><strong data-pilot="refusals"></strong><small><span data-pilot="unavailable"></span></small></article>
+   </div>
+   <div data-pilot-chart="partners"></div>
+   <details><summary>Voir les chiffres de toutes les imprimeries</summary>
+   <div class="pilot-table" tabindex="0" role="region" aria-label="Commandes par imprimerie"><table><thead><tr><th scope="col">Imprimerie</th><th scope="col">Reçues</th><th scope="col">Acceptées</th><th scope="col">Refusées</th></tr></thead><tbody data-pilot="partners"></tbody></table></div></details>
+  </div>
   <div class="pilot-cards">
    <article><small>Bénéfice rapproché</small><strong data-pilot="profit"></strong><small>Commandes remises et frais vérifiés</small></article>
    <article><small>Bénéfice restant à retirer</small><strong data-pilot="available"></strong><small>Suivi interne, pas le solde Tranzak</small></article>
@@ -22,14 +42,6 @@
    </details>
    <div class="pilot-table" tabindex="0" role="region" aria-label="Retraits enregistrés"><table><thead><tr><th scope="col">Enregistré le</th><th scope="col">Référence</th><th scope="col">Montant</th></tr></thead><tbody data-pilot="withdrawals"></tbody></table></div>
   </div>
-  <div class="pilot-block"><h3>Commandes reçues par les imprimeries</h3><p class="pilot-note">30 derniers jours · parcours A4 direct. Une commande réaffectée compte chez chaque imprimerie qui l’a reçue.</p>
-   <div class="pilot-cards">
-    <article><small>En attente</small><strong data-pilot="awaiting"></strong><small>En attente d’une réponse</small></article>
-    <article><small>Refus par les imprimeries</small><strong data-pilot="refusals"></strong><small><span data-pilot="unavailable"></span> commandes sans solution</small></article>
-   </div>
-   <div class="pilot-table" tabindex="0" role="region" aria-label="Commandes par imprimerie"><table><thead><tr><th scope="col">Imprimerie</th><th scope="col">Reçues</th><th scope="col">Acceptées</th><th scope="col">Refusées</th></tr></thead><tbody data-pilot="partners"></tbody></table></div>
-  </div>
-  <div class="pilot-block"><h3>Trafic de la boutique</h3><p class="pilot-note">Comptage indicatif des 30 derniers jours, à partir de l’installation. Il compte les affichages des deux pages, pas des personnes uniques.</p></div>
   <div class="pilot-block"><h3>Supabase · Plan gratuit</h3><p class="pilot-note">Alerte visuelle dès 80 %. La taille de la base est mesurée ici ; les autres valeurs se relèvent dans l’onglet <a href="https://supabase.com/dashboard/organizations">Usage de Supabase</a>. Les pages vues ne sont pas un quota Supabase.</p>
    <ul data-pilot="quotas" class="pilot-quota"></ul>
    <details><summary>Reporter une mesure Supabase</summary><form id="pilot-usage">
@@ -40,4 +52,4 @@
   </div>
  </div>
 </section><div id="main-content"></div></main></div>
-<dialog id="detail"><button class="close" aria-label="Fermer">×</button><div id="detail-content"></div></dialog><script src="supabase-config.js"></script><script type="module" src="admin-auth.js"></script><script src="pilotage-admin.js?v=2"></script><script src="dashboard.js?v=pilotage-2"></script></body></html>
+<dialog id="detail"><button class="close" aria-label="Fermer">×</button><div id="detail-content"></div></dialog><script src="supabase-config.js"></script><script type="module" src="admin-auth.js"></script><script src="pilotage-admin.js?v=3"></script><script src="dashboard.js?v=pilotage-2"></script></body></html>
