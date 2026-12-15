@@ -6,3 +6,24 @@ document.querySelector('#offer-form').onsubmit=async e=>{e.preventDefault();cons
 async function loadOrders(){const out=document.querySelector('#partner-orders');const {data,error}=await c.rpc('anbalakay_partner_orders');if(error){out.textContent='Impossible de charger les commandes.';return}out.innerHTML=data.length?data.map(o=>`<div class="row"><div><strong>${esc(o.product_name)} · ${o.quantity} unité(s)</strong><p>${esc(o.details)} · ${esc(o.zone)}</p><p>${esc(o.status.replaceAll('_',' '))}</p><div data-order-art="${esc(o.id)}"></div></div></div>`).join(''):'<p class="muted">Aucune commande attribuée.</p>';const art=await c.rpc('anbalakay_partner_artworks');if(!art.error&&art.data?.length){await Promise.all(art.data.map(async a=>{const r=await c.storage.from('anbalakay-quote-artwork').createSignedUrl(a.storage_path,300);const el=out.querySelector(`[data-order-art="${CSS.escape(a.order_id)}"]`);if(el&&!r.error){const link=document.createElement('a');link.href=r.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Voir le visuel composé';link.className='row-button';el.append(link)}}))}};if(preview){document.querySelector('#partner-orders').textContent='Les commandes attribuées apparaîtront ici.'}else await loadOrders();
 
 if(!preview&&partner)void renderDirectOrders({client:c,out:document.querySelector('#seller-direct-orders')});
+
+if(!preview&&partner){
+ const section=document.querySelector('#seller-moncash');
+ const form=document.querySelector('#seller-moncash-form');
+ const feedback=document.querySelector('#seller-moncash-status');
+ const button=form.querySelector('button');
+ const render=(data)=>{feedback.textContent=data?.configured
+  ? `Numéro se terminant par ${data.last4}. ${data.verified?'Numéro vérifié.':'Vérification requise.'}`
+  : 'Aucun numéro MonCash enregistré.';};
+ const init=await c.rpc('anbalakay_supplier_payout_setting');
+ if(!init.error){section.hidden=false;render(init.data);}
+ form.onsubmit=async e=>{
+  e.preventDefault();button.disabled=true;
+  try{
+   const {data,error}=await c.rpc('anbalakay_supplier_payout_setting',{p_phone:form.elements.moncash.value,p_write:true});
+   if(error)throw error;
+   form.reset();render(data);
+  }catch{feedback.textContent='Le numéro n’a pas été enregistré. Vérifiez le format et réessayez.';}
+  finally{button.disabled=false;}
+ };
+}
