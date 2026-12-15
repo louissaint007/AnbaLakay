@@ -1,3 +1,4 @@
+import {installPhotoSettings,setAvatarInitial} from './profile-avatar.mjs?v=1';
 export function mountProfile(client, user) {
   const status = document.querySelector('#notice');
   const details = document.querySelector('#details-form');
@@ -24,6 +25,7 @@ export function mountProfile(client, user) {
     }
   });
 
+  void installPhotoSettings(client,user);
   mountBirthName(client);
 
   let roleRequestStarted = false;
@@ -85,8 +87,7 @@ function mountBirthName(client) {
         note.textContent = Number.isNaN(date.getTime()) ? 'Le nom est temporairement verrouillé.' : 'Prochaine modification possible le '+formatDate.format(date)+' (heure d’Haïti).';
         state.append(note);
       }
-      const avatar = document.querySelector('.account-avatar');
-      if (avatar) avatar.textContent = Array.from(data.birth_name)[0]?.toUpperCase() || 'A';
+      setAvatarInitial(Array.from(data.birth_name)[0]?.toUpperCase() || 'A');
     }
   }
   async function load() {

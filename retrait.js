@@ -1,3 +1,4 @@
+import {mountProfileAvatar} from './profile-avatar.mjs?v=1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';
 const c=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY), params=new URLSearchParams(location.search);
 const role=['buyer','seller','admin'].includes(params.get('role'))?params.get('role'):'buyer';
@@ -30,6 +31,7 @@ if(!auth.data?.user){
  say('Connectez-vous pour accéder à votre retrait.');
  const target=link('Se connecter',filter&&/^[A-F0-9]{8}$/.test(filter)?'connexion.html?retour=retrait&point='+filter:'connexion.html');root.replaceChildren(target);
 }else{
+ void mountProfileAvatar(c,auth.data.user);
  await refresh();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh(false);});
  setInterval(()=>{if(!document.hidden&&!root.contains(document.activeElement))void refresh(false);},18000);
