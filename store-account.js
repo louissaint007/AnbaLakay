@@ -1,3 +1,4 @@
+import {mountProfileAvatar,clearProfileAvatar} from './profile-avatar.mjs?v=1';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';
 
 import { makePrintPreviews } from './print-previews.mjs?v=1';
@@ -9,7 +10,9 @@ let currentUserId;
 let roleRequest = 0;
 
 function label(text, href) {
-  account.textContent = text;
+  let labelText=account.querySelector('[data-account-label]');
+  if(!labelText){labelText=document.createElement('span');labelText.setAttribute('data-account-label','');account.replaceChildren(labelText);}
+  labelText.textContent=text;
   account.href = href;
   account.setAttribute('aria-label', text);
 }
@@ -22,11 +25,17 @@ function renderAccount(user) {
   label(id ? 'Mon compte' : 'Se connecter', id ? 'client.html' : 'connexion.html');
   document.querySelectorAll('[data-store-admin],[data-store-messages]').forEach(a=>a.hidden=true);
   document.querySelectorAll('[data-store-orders]').forEach(a=>{a.href='client.html';a.textContent='Mon espace';});
-  if (!id) return;
+  let icon=account.querySelector('[data-profile-avatar]');
+  if(!id){clearProfileAvatar();icon?.remove();account.classList.remove('anba-store-account');return;}
+  if(!icon){icon=document.createElement('span');icon.setAttribute('data-profile-avatar','');account.prepend(icon);}
+  icon.textContent=Array.from((user.user_metadata?.full_name||user.email||'A').trim())[0]?.toUpperCase()||'A';
+  account.classList.add('anba-store-account');
   document.querySelectorAll('[data-store-messages]').forEach(a=>{a.href='messages-commande.html?role=buyer';a.hidden=false;});
   // Run our database request after the Auth callback releases its session lock.
   setTimeout(async () => {
     try {
+      if(request!==roleRequest)return;
+      void mountProfileAvatar(supabase,user);
       const [admin,seller]=await Promise.all([
         supabase.from('anbalakay_admins').select('user_id').eq('user_id',id).maybeSingle(),
         supabase.from('anbalakay_partner_members').select('partner_id').eq('user_id',id).limit(1)
