@@ -1,0 +1,13 @@
+.partner-order-inbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+.partner-order-inbox .partner-inbox-link{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:7px;padding:8px 11px;border-radius:8px;border:1px solid #cfdeee;background:#fff;color:#14538d;font-size:.875rem;font-weight:650;text-decoration:none}
+.partner-order-inbox .partner-inbox-link[hidden]{display:none!important}
+.partner-order-inbox .partner-inbox-link:hover{background:#edf5ff}
+.partner-order-inbox .partner-inbox-link:focus-visible{outline:2px solid #0071e3;outline-offset:3px}
+.partner-order-inbox .partner-inbox-link svg{flex:none}
+@media(max-width:360px){.partner-order-inbox .partner-inbox-link{justify-content:flex-start}}
+/* Keep the seller's nav clear of the account chip at tablet widths. */
+@media(min-width:521px) and (max-width:720px){
+ .console-partner .top{height:auto;min-height:64px;flex-wrap:wrap;row-gap:2px}
+ .console-partner .top .workspace-context{display:none}
+ .console-partner .top .partner-order-header{order:4;flex:0 0 100%;width:100%;min-width:0;border-top:1px solid #e3e8ee}
+}
