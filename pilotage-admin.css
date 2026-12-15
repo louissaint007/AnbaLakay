@@ -1,0 +1,27 @@
+.pilotage{margin:0 0 2rem}
+.pilotage[hidden],.pilotage [hidden]{display:none!important}
+.pilotage .pilot-head{display:flex;justify-content:space-between;align-items:start;gap:1rem}
+.pilotage .pilot-head h2{margin:.35rem 0;font-size:clamp(1.55rem,3vw,2.15rem);letter-spacing:-.035em}
+.pilotage .pilot-head p{margin:0;color:#4b5967}
+.pilotage .pilot-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:.8rem;margin:1.15rem 0}
+.pilotage article,.pilotage .pilot-block{border:1px solid #dce3ed;border-radius:18px;background:#fff;padding:1rem;min-width:0}
+.pilotage article small,.pilotage .pilot-note,.pilotage .pilot-quota small{color:#4b5967}
+.pilotage article strong{display:block;font-size:clamp(1.22rem,2vw,1.58rem);margin:.25rem 0;letter-spacing:-.035em;color:#112640}
+.pilotage .pilot-block{margin:1rem 0}
+.pilotage .pilot-block h3{margin:0 0 .65rem}
+.pilotage .pilot-table{width:100%;overflow-x:auto}
+.pilotage .pilot-table table{width:100%;border-collapse:collapse}
+.pilotage .pilot-table th,.pilotage .pilot-table td{padding:.65rem .45rem;text-align:left;border-bottom:1px solid #edf1f7;color:#132d48}
+.pilotage details{margin:.9rem 0}
+.pilotage summary{color:#005bb5;font-weight:650;cursor:pointer}
+.pilotage form{display:grid;gap:.75rem;margin-top:1rem;max-width:35rem}
+.pilotage form label{display:grid;gap:.3rem;font-weight:600;color:#142940}
+.pilotage form input,.pilotage form select{font:inherit;border:1px solid #b4c2d6;border-radius:10px;background:#f8fafc;color:#132d48;padding:.6rem .7rem;width:100%;box-sizing:border-box}
+.pilotage button:disabled{opacity:.55;cursor:not-allowed}
+.pilotage ul{padding:0;display:grid;gap:.65rem;list-style:none}
+.pilotage .pilot-quota li{border:1px solid #e2e9f1;border-radius:13px;padding:.75rem .85rem}
+.pilotage .pilot-quota li>div{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:space-between;align-items:center}
+.pilotage .pilot-quota progress{display:block;width:100%;height:.65rem;accent-color:#0066cc;margin:.65rem 0}
+.pilotage .pilot-warning,.pilotage .pilot-badge{font-size:.75rem;border-radius:999px;padding:.2rem .55rem;background:#edf4fd;color:#034f88;font-weight:700}
+.pilotage .pilot-warning{background:#faeed2;color:#6b3900}
+@media(max-width:580px){.pilotage .pilot-head{display:block}.pilotage .pilot-head button{margin-top:.6rem}.pilotage .pilot-block{padding:.75rem}}
