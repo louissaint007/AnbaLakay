@@ -1,3 +1,4 @@
+import {mountProfileAvatar} from './profile-avatar.mjs?v=1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';
 const c=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id), msg=$('a4-message'),login=$('a4-login'),form=$('a4-order-form'),submit=$('a4-submit');
@@ -170,6 +171,7 @@ login.onsubmit=async e=>{
 async function init(){
  try{
   const auth=await c.auth.getUser();user=auth.data?.user||null;
+  if(user){$('a4-profile').hidden=false;void mountProfileAvatar(c,user);}
   const {data,error}=await c.rpc('anbalakay_a4_checkout_info');
   if(!error&&validateInfo(data)){
    info=data;$('a4-title').textContent=info.product.name||'Impression A4';$('a4-unit').textContent=htg(info.product.unit_price_minor);$('a4-min').textContent=htg(info.product.minimum_minor);

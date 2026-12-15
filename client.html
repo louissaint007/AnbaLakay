@@ -85,6 +85,15 @@
 <summary>Mes paramètres</summary>
 <div class="account-settings-body">
 <h2>Mes coordonnées</h2>
+<section class="account-name-card anba-photo-card" aria-labelledby="profile-photo-title">
+ <div class="anba-photo-heading"><span class="account-avatar" data-profile-avatar aria-hidden="true">A</span><h3 id="profile-photo-title">Photo de profil</h3></div>
+ <p class="muted" id="profile-photo-help">Visible uniquement dans votre compte. La photo est recadrée au centre.</p>
+ <form id="profile-photo-form" class="profile-form">
+  <label for="profile-photo">Choisir une photo (JPG, PNG ou WebP, 5 Mo maximum)</label>
+  <input id="profile-photo" name="profile_photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-help profile-photo-status" required>
+  <div class="anba-photo-actions"><button class="button" type="submit">Enregistrer la photo</button><button class="button secondary" type="button" data-remove-photo hidden>Retirer la photo</button></div>
+ </form><p id="profile-photo-status" role="status"></p>
+</section>
 <section class="account-name-card" aria-labelledby="birth-name-title">
 <h3 id="birth-name-title">Nom de naissance</h3>
 <p class="muted" id="birth-name-help">Saisissez votre nom de naissance. Après chaque enregistrement, attendez 30 jours avant de le modifier.</p>
@@ -123,7 +132,7 @@
 </script>
 <script src="artwork-store.js?v=2">
 </script>
-<script type="module" src="client.js?v=pickup-1">
+<script type="module" src="client.js?v=photo-1">
 </script>
 <script type="module" src="print-previews-page.mjs?v=1"></script>
 <script defer src="account-footer.js?v=1"></script>

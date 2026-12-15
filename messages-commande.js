@@ -1,9 +1,11 @@
+import {mountProfileAvatar} from './profile-avatar.mjs?v=1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';
 const c=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search),role=qs.get('role')==='seller'?'seller':'buyer';
 const id=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(qs.get('commande')||'')?qs.get('commande'):null;
 const {data}=await c.auth.getUser();
 if(!data?.user){location.replace('connexion.html?retour='+(role==='seller'?'vendeur':'commandes'));throw Error('auth');}
+void mountProfileAvatar(c,data.user);
 if(role==='seller')$('chat-back').href='partner.html#commandes-entreprise';
 const say=s=>$('chat-status').textContent=s;
 const call=async(p_action,extra={})=>{

@@ -1,5 +1,5 @@
 import {attachOrderNavigation} from './commande-nav.mjs?v=pickup-1';
-import { mountProfile } from './profil.js?v=name-1';
+import { mountProfile } from './profil.js?v=photo-1';
 import{createClient}from'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';const c=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY),status=document.querySelector('#status');const escape=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const auth=await c.auth.getUser();if(!auth.data.user){sessionStorage.removeItem('anbalakay-quote');location.replace('connexion.html');await new Promise(()=>{})}const u=auth.data.user;const avatar=document.querySelector('.account-avatar');if(avatar)avatar.textContent=(u.user_metadata?.full_name||u.email||'A').trim().charAt(0).toUpperCase()||'A';let activeDraft=null,draftUnavailable=false;try{activeDraft=JSON.parse(sessionStorage.getItem('anbalakay-quote')||'null')}catch{activeDraft=null}document.body.classList.remove('auth-pending');
 void mountProfile(c,u);
 const settings=document.querySelector('#account-settings');
