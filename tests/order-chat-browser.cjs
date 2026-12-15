@@ -15,6 +15,8 @@ await p.getByLabel('J’attends la réponse du client avant de poursuivre').chec
 await p.getByRole('button',{name:'Envoyer'}).click();await p.getByText('<b>Bonjour</b>',{exact:true}).waitFor();assert.equal(await p.locator('#chat-list b').count(),0);
 assert.ok(reports.some(([,a])=>a?.p_action==='read'&&a.p_cursor==='1'));
 mode='buyer';await p.goto(site+'/connexion.html');await p.waitForURL('**/index.html');
+await p.goto(site+'/connexion.html?retour=retrait&point=ABCDEF12');await p.waitForURL('**/retrait.html?point=ABCDEF12');
+await p.goto(site+'/connexion.html?retour=retrait&point=AAAA');await p.waitForURL('**/index.html');
 await p.goto(site+'/connexion.html?retour=%2F%2Fexample.com');await p.waitForURL('**/index.html');
 mode='onlyAdmin';await p.goto(site+'/connexion.html');await p.waitForURL('**/espaces.html');
 mode='sellerAdmin';await p.goto(site+'/connexion.html?retour=gestion');await p.waitForURL('**/espaces.html');

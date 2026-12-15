@@ -14,6 +14,8 @@ export function attachOrderNavigation(client,role,orderCount){
   try{
    const r=await client.rpc('anbalakay_order_chat',{p_role:role,p_action:'inbox'});
    if(!r.error&&Array.isArray(r.data))show(link,r.data.reduce((n,x)=>n+(Number(x.unread)||0),0),'Messages');
+   const pickup=document.querySelector('[data-pickup-nav]');
+   if(pickup){const r=await client.rpc('anba_pickup_nav_count',{p_role:role});if(!r.error&&typeof r.data==='number')show(pickup,r.data,role==='seller'?'Retraits':'Retrait');}
   }catch{}finally{running=false;}
  }
  void refresh();document.addEventListener('visibilitychange',refresh);
