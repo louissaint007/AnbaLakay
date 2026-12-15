@@ -19,3 +19,10 @@
 .order-board .direct-heading strong{color:#172e47;font-size:1rem}
 .order-board .direct-refresh{padding:.45rem .75rem;border:1px solid #c8d8e9;background:#fff;border-radius:8px;color:#0057a9}
 .order-board .direct-order a{display:inline-flex;align-items:center;min-height:44px;color:#0057a9;text-decoration:underline;text-underline-offset:.15em}
+
+/* Keep the account control in the header's own row on narrow screens. */
+@media(max-width:650px){
+ .console-overview .top{height:auto;min-height:64px;align-items:center;gap:8px 12px;padding-block:10px}
+ .console-overview .workspace-context{display:none}
+ .console-overview .top-right{gap:4px 6px;align-items:center}
+}
