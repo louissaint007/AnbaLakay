@@ -5,3 +5,9 @@
 .partner-order-inbox .partner-inbox-link:focus-visible{outline:2px solid #0071e3;outline-offset:3px}
 .partner-order-inbox .partner-inbox-link svg{flex:none}
 @media(max-width:360px){.partner-order-inbox .partner-inbox-link{justify-content:flex-start}}
+/* Keep the seller's nav clear of the account chip at tablet widths. */
+@media(min-width:521px) and (max-width:720px){
+ .console-partner .top{height:auto;min-height:64px;flex-wrap:wrap;row-gap:2px}
+ .console-partner .top .workspace-context{display:none}
+ .console-partner .top .partner-order-header{order:4;flex:0 0 100%;width:100%;min-width:0;border-top:1px solid #e3e8ee}
+}
