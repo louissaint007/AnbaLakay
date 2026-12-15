@@ -1,7 +1,7 @@
 const status={
  awaiting_partner:'Attente de votre réponse',ready_to_pay:'Acceptée, en attente du paiement',paid:'Paiement confirmé',unavailable:'Refusée'
 };
-export function renderDirectOrders({client,out,role='seller',doc=document}){
+export function renderDirectOrders({client,out,role='seller',doc=document,onCount}){
  const tag=(name,value)=>{const x=doc.createElement(name);if(value)x.textContent=value;return x;};
  const message=tag('p');message.setAttribute('role','status');message.className='direct-message';
  const list=tag('div');list.className='direct-list';
@@ -13,6 +13,7 @@ export function renderDirectOrders({client,out,role='seller',doc=document}){
   try{
    const {data,error}=await client.rpc('anbalakay_a4_seller_orders');
    if(error||!Array.isArray(data))throw Error('load');
+   onCount?.(data.filter(x=>x.state==='awaiting_partner').length);
    list.replaceChildren();
    for(const order of data){
     const row=tag('div');row.className='row direct-order';
@@ -37,6 +38,9 @@ export function renderDirectOrders({client,out,role='seller',doc=document}){
       finally{button.disabled=false;}
      };
      body.append(button);
+    }
+    if(role==='seller'&&['ready_to_pay','paid'].includes(order.state)){
+     const chat=tag('a','Messages');chat.className='row-button';chat.href='messages-commande.html?role=seller&commande='+encodeURIComponent(order.order_id);body.append(chat);
     }
     if(!['seller','admin'].includes(role)||order.state!=='awaiting_partner')continue;
     const accept=tag('button',role==='admin'?'Accepter pour l’imprimerie':'Accepter la commande');accept.type='button';accept.className=role==='admin'?'button':'button secondary';body.append(accept);

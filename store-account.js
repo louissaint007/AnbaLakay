@@ -20,15 +20,27 @@ function renderAccount(user) {
   currentUserId = id;
   const request = ++roleRequest;
   label(id ? 'Mon compte' : 'Se connecter', id ? 'client.html' : 'connexion.html');
+  document.querySelectorAll('[data-store-admin],[data-store-messages]').forEach(a=>a.hidden=true);
+  document.querySelectorAll('[data-store-orders]').forEach(a=>{a.href='client.html';a.textContent='Mon espace';});
   if (!id) return;
+  document.querySelectorAll('[data-store-messages]').forEach(a=>{a.href='messages-commande.html?role=buyer';a.hidden=false;});
   // Run our database request after the Auth callback releases its session lock.
   setTimeout(async () => {
     try {
-      const { data, error } = await supabase.from('anbalakay_admins')
-        .select('user_id').eq('user_id', id).maybeSingle();
-      if (request === roleRequest && !error && data?.user_id === id) {
-        label('Administration', 'espaces.html');
+      const [admin,seller]=await Promise.all([
+        supabase.from('anbalakay_admins').select('user_id').eq('user_id',id).maybeSingle(),
+        supabase.from('anbalakay_partner_members').select('partner_id').eq('user_id',id).limit(1)
+      ]);
+      if(request!==roleRequest)return;
+      const sellerOrder='partner.html#commandes-entreprise';
+      if(!seller.error&&seller.data?.length){
+        label('Mes commandes',sellerOrder);
+        document.querySelectorAll('[data-store-orders]').forEach(a=>{a.href=sellerOrder;a.textContent='Commandes';});
+        document.querySelectorAll('[data-store-messages]').forEach(a=>a.href='messages-commande.html?role=seller');
+      }else if(!admin.error&&admin.data?.user_id===id){
+        label('Gestion','connexion.html?retour=gestion');
       }
+      if(!admin.error&&admin.data?.user_id===id)document.querySelectorAll('[data-store-admin]').forEach(a=>a.hidden=false);
     } catch {
       // The original account link stays available if the role check fails.
     }
