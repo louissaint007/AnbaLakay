@@ -83,7 +83,7 @@ function openCopyA4(x){
 function openProduct(key){
  const x=items.find(y=>(y.id||y.type)===key);if(!x)return;
  if(x.id===copyA4Id&&x.example===false){if(directA4Id){location.href='impression-a4.html';return;}openCopyA4(x);return;}
- if(['cup','mug','frame'].includes(x.type)&&(x.serviceType||'impression')==='impression'&&x.customizationType!=='none'&&window.openPrintDesigner){window.openPrintDesigner(x);return;}
+ if((x.printSpec||['cup','mug','frame'].includes(x.type))&&(x.serviceType||'impression')==='impression'&&x.customizationType!=='none'&&window.openPrintDesigner){window.openPrintDesigner(x);return;}
  const minimum=Number(x.minQuantity)||1;
  const media=x.mediaUrl?(x.mediaType==='video'?`<video src="${escapeHtml(x.mediaUrl)}" muted controls playsinline preload="metadata" aria-label="Vidéo de ${escapeHtml(x.name)}"></video>`:`<img alt="${escapeHtml(x.name)}" src="${escapeHtml(x.mediaUrl)}">`):(illustrations[x.type]||'');
  const price=numberPrice(x.price)?`${escapeHtml(x.price)} HTG par unité`:'Prix sur devis';
@@ -179,16 +179,16 @@ function bindServices(){document.querySelectorAll('[data-filter]').forEach(b=>b.
 async function loadCatalogue(){
  const status=document.querySelector('#catalog-status');
  try {
-  const query='select=id,name,category,price_htg,artwork,badge,display_order,is_example,media_path,media_type,partner_id,service_type,customization_type,lead_time,min_quantity,featured&is_published=eq.true&order=display_order.asc';
+  const query='select=id,name,category,price_htg,artwork,badge,display_order,is_example,media_path,media_type,partner_id,service_type,customization_type,lead_time,min_quantity,featured,print_spec&is_published=eq.true&order=display_order.asc';
   let response=await fetch(`${SUPABASE_URL}/rest/v1/anbalakay_products?${query}`,{headers:{apikey:SUPABASE_PUBLISHABLE_KEY}});
   if(!response.ok) {
    const info=await response.json().catch(()=>({}));
-   if(info.code==='42703'||info.code==='PGRST204')response=await fetch(SUPABASE_URL+'/rest/v1/anbalakay_products?'+query.replace(',featured',''),{headers:{apikey:SUPABASE_PUBLISHABLE_KEY}});
+   if(info.code==='42703'||info.code==='PGRST204')response=await fetch(SUPABASE_URL+'/rest/v1/anbalakay_products?'+query.replace(',featured,print_spec',''),{headers:{apikey:SUPABASE_PUBLISHABLE_KEY}});
   }
   if(!response.ok) throw new Error('Catalogue inaccessible');
   const rows=await response.json();
   const placesResponse=await fetch(`${SUPABASE_URL}/rest/v1/anbalakay_pickup_places?select=partner_id,name,zone,address,latitude,longitude`,{headers:{apikey:SUPABASE_PUBLISHABLE_KEY}});const places=placesResponse.ok?await placesResponse.json():[];
-  items=await Promise.all(rows.filter(x=>Object.hasOwn(illustrations,x.artwork)).map(async x=>{let mediaUrl=null;if(x.media_path){try{const result=await fetch(`${SUPABASE_URL}/storage/v1/object/sign/anbalakay-product-media/${x.media_path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});if(result.ok){const v=await result.json();if(typeof v.signedURL==='string'&&v.signedURL.startsWith('/object/sign/anbalakay-product-media/'))mediaUrl=SUPABASE_URL+'/storage/v1'+v.signedURL}}catch{}}return {id:x.id,name:x.name,cat:x.category,price:x.price_htg===null?'sur devis':Number(x.price_htg).toLocaleString('fr-FR'),bg:'#f5f5f7',type:x.artwork,tag:x.badge,example:x.is_example,featured:x.featured===true,serviceType:x.service_type,customizationType:x.customization_type,leadTime:x.lead_time,minQuantity:x.min_quantity,mediaUrl,mediaType:x.media_type,pickup:places.find(p=>p.partner_id===x.partner_id&&(Boolean(p.address)||(p.latitude!=null&&p.longitude!=null)))}}));
+  items=await Promise.all(rows.filter(x=>Object.hasOwn(illustrations,x.artwork)).map(async x=>{let mediaUrl=null;if(x.media_path){try{const result=await fetch(`${SUPABASE_URL}/storage/v1/object/sign/anbalakay-product-media/${x.media_path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});if(result.ok){const v=await result.json();if(typeof v.signedURL==='string'&&v.signedURL.startsWith('/object/sign/anbalakay-product-media/'))mediaUrl=SUPABASE_URL+'/storage/v1'+v.signedURL}}catch{}}return {id:x.id,name:x.name,cat:x.category,price:x.price_htg===null?'sur devis':Number(x.price_htg).toLocaleString('fr-FR'),bg:'#f5f5f7',type:x.artwork,tag:x.badge,example:x.is_example,featured:x.featured===true,serviceType:x.service_type,customizationType:x.customization_type,printSpec:window.AnbaPrintSpec?.valid(x.print_spec)?x.print_spec:null,leadTime:x.lead_time,minQuantity:x.min_quantity,mediaUrl,mediaType:x.media_type,pickup:places.find(p=>p.partner_id===x.partner_id&&(Boolean(p.address)||(p.latitude!=null&&p.longitude!=null)))}}));
   const printModels=exampleItems.filter(x=>['mug','frame'].includes(x.type)&&!items.some(y=>y.type===x.type&&y.serviceType==='impression'&&y.customizationType!=='none'));
   items.push(...printModels);
   status.textContent='';
