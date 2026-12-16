@@ -1,0 +1,28 @@
+const {readFileSync}=require('node:fs');const SQL=readFileSync('supabase/migrations/20261216042000_anbalakay_print_offer_requirements.sql','utf8');
+const {PGlite}=require('@electric-sql/pglite');const assert=require('node:assert/strict');
+(async()=>{const db=new PGlite();await db.exec(`
+create role anon; create role authenticated; create schema private; create schema auth;create schema storage;
+create function auth.uid() returns uuid language sql stable as $$select current_setting('test.uid',true)::uuid$$;
+create function storage.foldername(text) returns text[] language sql immutable as $$select string_to_array($1,'/')$$;
+create table storage.objects(bucket_id text,name text);
+create table public.anbalakay_admins(user_id uuid);
+create table public.anbalakay_submissions(id uuid primary key default gen_random_uuid(),name text,category text,artwork text,description text,price_htg numeric,min_quantity int,media_path text,media_type text,partner_id uuid,status text,service_type text,customization_type text,lead_time text);
+create table public.anbalakay_products(id uuid primary key default gen_random_uuid(),name text,category text,artwork text,description text,price_htg numeric,min_quantity int,media_path text,media_type text,partner_id uuid,is_published boolean,is_example boolean,service_type text,customization_type text,lead_time text);
+create table public.anbalakay_quotes(id uuid primary key default gen_random_uuid(),user_id uuid,product_id uuid,quantity int,zone text,details text,customer_name text,customer_phone text);
+create table public.anbalakay_quote_artworks(quote_id uuid,user_id uuid,storage_path text);
+`);await db.exec(SQL);
+const spec={v:1,mode:'custom',side:'Face',width:21,height:29.7,format:'png',notes:'Sans bordure'};
+const uid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const [s]=(await db.query("insert into public.anbalakay_submissions(name,service_type,customization_type,artwork,status,min_quantity,print_spec) values('Copie','impression','image','shirt','en_attente',2,$1) returning id",[spec])).rows;
+await assert.rejects(()=>db.query("update public.anbalakay_submissions set print_spec=$1",[{...spec,width:700}]));
+await db.query("select set_config('test.uid',$1,false)",[uid]);
+assert.equal((await db.query("select private.anbalakay_approve_offer($1,100) ok",[s.id])).rows[0].ok,false);
+await db.query("insert into public.anbalakay_admins values ($1)",[uid]);
+assert.equal((await db.query("select private.anbalakay_approve_offer($1,100) ok",[s.id])).rows[0].ok,true);
+const [p]=(await db.query("select id,print_spec from public.anbalakay_products")).rows;assert.deepEqual(p.print_spec,spec);
+await db.query("insert into storage.objects values ('anbalakay-quote-artwork',$1)",[uid+'/art.png']);
+const q=(await db.query("select private.anbalakay_submit_artwork_quote($1, 2, '', '', 'Nom', '00',$2) id",[p.id,uid+'/art.png'])).rows[0].id;
+await db.query("update public.anbalakay_products set print_spec=$1",[{...spec,notes:'new'}]);
+await db.query("update public.anbalakay_quotes set print_spec_snapshot=null where id=$1",[q]);
+assert.deepEqual((await db.query('select print_spec_snapshot from public.anbalakay_quotes')).rows[0].print_spec_snapshot,spec);
+console.log('DB: invalid dimensions, unapproved actor, approval copy, artwork attachment, immutable snapshot passed');})().catch(e=>{console.error(e);process.exitCode=1});

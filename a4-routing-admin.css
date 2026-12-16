@@ -1,0 +1,8 @@
+#route-a4 {display:grid;gap:1rem}
+#route-a4 label {display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;font-weight:650}
+#route-a4 select {max-width:100%;border:1px solid #cbd6e3;background:#fff;color:inherit;border-radius:9px;padding:.55rem .65rem;font:inherit}
+#route-a4 .a4-routing-controls {display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+#route-a4 ol {flex:1 0 100%;margin:0;padding-inline-start:1.6rem}
+#route-a4 li {padding:.6rem 0;overflow-wrap:anywhere}
+#route-a4 li .platform-actions {margin-top:.35rem;display:flex;flex-wrap:wrap;gap:.45rem}
+#route-a4 .row-button:disabled {opacity:.45;cursor:default}

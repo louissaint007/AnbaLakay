@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');global.window={};global.document={querySelectorAll:()=>[]};
+require('../print-spec.js');
+const {read,valid,describe,mime}=window.AnbaPrintSpec;
+const src={service_type:'impression',customization_type:'image',print_mode:'full',print_width:'21',print_height:'29.7',print_notes:'Sans bordure',print_format:'png'};
+const spec=read(new Map(Object.entries(src)));assert(valid(spec));assert.match(describe(spec),/21 × 29.7/);assert.deepEqual(mime(spec),['image/png']);
+assert.throws(()=>read(new Map(Object.entries({...src,print_mode:'custom'}))));
+assert.throws(()=>read(new Map(Object.entries({...src,print_width:'600'}))));
+assert.throws(()=>read(new Map(Object.entries({...src,print_height:'0.1'}))));
+assert.equal(read(new Map(Object.entries({...src,customization_type:'text'}))),null);
+console.log('Print spec form: full/custom/size/type/format checks passed');
