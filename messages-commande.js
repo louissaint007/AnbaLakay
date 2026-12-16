@@ -18,11 +18,12 @@ const node=(tag,value)=>{const e=document.createElement(tag);e.textContent=value
 if(!id){
  try{
   const list=await call('inbox');say(list?.length?'Choisissez une commande.':'Aucune discussion disponible pour le moment.');
-  $('chat-inbox').replaceChildren(...(list||[]).map(x=>{const a=node('a',x.label+(x.unread?' · '+x.unread+' non lu(s)':''));a.href=link(x.order_id);return a}));
+  $('chat-inbox').replaceChildren(...(list||[]).map(x=>{const a=node('a','');a.href=link(x.order_id);a.append(node('span',x.label));if(x.unread){const badge=node('span',x.unread+(x.unread===1?' non lu':' non lus'));badge.className='chat-inbox-unread';a.append(badge);}return a}));
  }catch{say('Impossible de charger les discussions.');}
 }else{
  let busy=false,earliest=null,pending=null;
  const old=$('chat-older'),thread=$('chat-thread'),messages=$('chat-list'),form=$('chat-compose'),edit=$('chat-text');
+ const history=messages.closest('.chat-history'),empty=$('chat-empty');
  const render=m=>{
   const li=node('li','');if(m.mine)li.className='chat-mine';
   const date=new Date(m.sent_at);li.append(node('small',(m.mine?'Vous':m.side==='seller'?'Entreprise':'Client')+' · '+date.toLocaleString('fr-HT')),node('p',m.body));
@@ -35,10 +36,15 @@ if(!id){
    const d=await call('thread',before?{p_cursor:before}:{});
    $('chat-order').textContent=d.label;thread.hidden=false;
    const rows=d.messages||[],els=rows.map(render);
+   const previousHeight=history.scrollHeight;
+   const nearEnd=history.scrollHeight-history.clientHeight-history.scrollTop<65;
    if(before)messages.prepend(...els);else messages.replaceChildren(...els);
+   empty.hidden=messages.children.length!==0;
+   if(before)history.scrollTop+=history.scrollHeight-previousHeight;
+   else if(nearEnd)history.scrollTop=history.scrollHeight;
    if(rows.length)earliest=rows[0].id;old.hidden=rows.length<50;
    if(!before&&rows.length)try{await call('read',{p_cursor:rows.at(-1).id});}catch{}
-   say(rows.length?'':before?'Aucun message plus ancien.':'Aucun message. Vous pouvez commencer la discussion.');
+   say(!rows.length&&before?'Aucun message plus ancien.':'');
   }catch{say('Discussion indisponible. Réessayez depuis vos commandes.');}
   finally{busy=false;old.disabled=false;}
  }

@@ -1,1 +1,52 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Messages de commande · AnbaLakay</title><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="console-workspace.css?v=1"><link rel="stylesheet" href="messages-commande.css"></head><body><header class="top"><a class="brand" href="index.html"><span class="logo">a.</span><span>AnbaLakay</span></a><a id="chat-back" class="anba-utility-profile" href="client.html"><span data-profile-avatar aria-hidden="true"></span><span>Mes commandes</span></a></header><main class="order-chat"><h1>Messages de commande</h1><p id="chat-status" role="status">Chargement.</p><nav id="chat-inbox" aria-label="Discussions"></nav><section id="chat-thread" hidden aria-label="Conversation"><h2 id="chat-order"></h2><div class="chat-actions"><button id="chat-older" type="button" hidden>Messages précédents</button><button id="chat-refresh" type="button">Actualiser</button></div><ol id="chat-list"></ol><form id="chat-compose"><label for="chat-text">Votre message</label><textarea id="chat-text" maxlength="1500" rows="3" required></textarea><label id="chat-reply" hidden><input type="checkbox"> J’attends la réponse du client avant de poursuivre</label><button class="button" type="submit">Envoyer</button></form></section></main><script src="supabase-config.js"></script><script type="module" src="messages-commande.js?v=photo-1"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Messages de commande · AnbaLakay</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="console-workspace.css?v=1">
+  <link rel="stylesheet" href="messages-commande.css?v=studio-2">
+</head>
+<body class="chat-page">
+  <header class="top">
+    <a class="brand" href="index.html"><span class="logo">a.</span><span>AnbaLakay</span></a>
+    <a id="chat-back" class="anba-utility-profile" href="client.html"><span data-profile-avatar aria-hidden="true"></span><span>Mes commandes</span></a>
+  </header>
+  <main class="order-chat">
+    <div class="chat-heading"><p class="chat-eyebrow">Suivi de commande</p><h1>Messages de commande</h1></div>
+    <p id="chat-status" role="status">Chargement de la discussion…</p>
+    <nav id="chat-inbox" aria-label="Discussions"></nav>
+    <section id="chat-thread" hidden aria-labelledby="chat-order">
+      <header class="chat-thread-header">
+        <div class="chat-identifier">
+          <span class="chat-thread-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h8m-8 4h5M20 17a2 2 0 0 1-2 2H9l-5 3V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2Z"/></svg></span>
+          <div><p>Conversation</p><h2 id="chat-order"></h2></div>
+        </div>
+        <button id="chat-refresh" class="chat-quiet" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 12-1l2 5M4 12l2 5a7 7 0 0 0 12-1"/></svg>
+          <span>Actualiser</span>
+        </button>
+      </header>
+      <div class="chat-history">
+        <button id="chat-older" class="chat-quiet" type="button" hidden>Messages précédents</button>
+        <div id="chat-empty" class="chat-empty" hidden>
+          <strong>Aucun message pour l’instant</strong>
+          <p>Écrivez ici pour poser une question ou préciser la commande.</p>
+        </div>
+        <ol id="chat-list" aria-label="Messages de la conversation"></ol>
+      </div>
+      <form id="chat-compose">
+        <label class="chat-compose-label" for="chat-text">Votre message</label>
+        <textarea id="chat-text" maxlength="1500" rows="3" placeholder="Écrivez votre message…" required></textarea>
+        <div class="chat-send-row">
+          <label id="chat-reply" hidden><input type="checkbox"> <span>J’attends la réponse du client avant de poursuivre</span></label>
+          <button class="button chat-send" type="submit"><span>Envoyer</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script src="supabase-config.js"></script>
+  <script type="module" src="messages-commande.js?v=studio-2"></script>
+</body>
+</html>
