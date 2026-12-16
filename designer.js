@@ -120,19 +120,19 @@
  dialog.addEventListener('close',()=>{if(!dialog.open)cleanup()});
  window.openPrintDesigner=function(item,draft){
   cleanup();let artwork=null,revision=0,orbit=null,photo=null,disposed=false,reading=false,saving=false;
-  const kind=item.type,isCup=kind==='cup',isPVC=kind==='frame';
+  const spec=item.printSpec||null,allowed=window.AnbaPrintSpec?.mime(spec)||mime;const kind=item.type,isCup=!spec&&kind==='cup',isPVC=Boolean(spec)||kind==='frame';
   const previewOnly=item.example!==false&&!['localhost','127.0.0.1'].includes(location.hostname);
   const stored=draft?.settings||{};
   let variant=isCup?(stored.variant==='25'?'25':'40'):kind;
-  const config=()=>formats[variant];
+  const config=()=>spec?{width:Math.max(1,Math.round(1800*spec.width/Math.max(spec.width,spec.height))),height:Math.max(1,Math.round(1800*spec.height/Math.max(spec.width,spec.height)))}:formats[variant];
   root.innerHTML='<div class="designer-shell '+(isPVC?'designer-model-pvc':'')+'"><header class="designer-header"><div><span>STUDIO DE PERSONNALISATION</span><h2>'+esc(item.name)+'</h2><p>'+(previewOnly?'Modèle de démonstration. Essayez votre image, sans commande.':'Ajoutez un visuel et ajustez son placement.')+'</p></div><button type="button" class="designer-close" aria-label="Fermer">×</button></header><div class="designer-layout"><section class="designer-preview" aria-label="Personnalisation du produit">'+
   (!isPVC?'<div class="designer-views" role="group" aria-label="Vue du visuel"><button type="button" data-design-mode="flat" aria-pressed="true">Placement</button><button type="button" data-design-mode="product" aria-pressed="false">Aperçu sur '+(isCup?'le gobelet':'la tasse')+'</button></div>':'')+
-  '<div id="designer-flat"><div class="designer-template-head"><div><strong>'+(isPVC?'Face du tableau PVC, sans cadre':"Surface d’impression indicative")+'</strong></div>'+
+  '<div id="designer-flat"><div class="designer-template-head"><div><strong>'+(spec?esc(window.AnbaPrintSpec.describe(spec)):isPVC?'Face du tableau PVC, sans cadre':"Surface d’impression indicative")+'</strong></div>'+
   (isCup?'<label>Format du gobelet<select id="designer-variant"><option value="40">40 oz</option><option value="25">25 oz</option></select></label>':'')+
-  '</div><div class="designer-template-frame"><div class="designer-print-zone" role="group" aria-label="Zone d’impression" aria-describedby="designer-gesture-hint" tabindex="-1"><div class="designer-art-clip"></div></div></div><div class="designer-preview-caption"><span>'+(isPVC?'Toute la face est personnalisable.':previewOnly?'Placement indicatif.':'Placement indicatif, à confirmer au devis.')+'</span></div></div>'+
+  '</div><div class="designer-template-frame"><div class="designer-print-zone" role="group" aria-label="Zone d’impression" aria-describedby="designer-gesture-hint" tabindex="-1"><div class="designer-art-clip"></div></div></div><div class="designer-preview-caption"><span>'+(spec?'Le visuel est cadré à la zone indiquée par l’atelier.':isPVC?'Toute la face est personnalisable.':previewOnly?'Placement indicatif.':'Placement indicatif, à confirmer au devis.')+'</span></div></div>'+
   (isCup?"<div id=\"designer-preview-product\" class=\"designer-mockup\" hidden><div class=\"designer-preview-kind\" role=\"group\" aria-label=\"Type d’aperçu\"><button type=\"button\" data-cup-preview=\"orbit\" aria-pressed=\"true\">3D</button><button type=\"button\" data-cup-preview=\"photo\" aria-pressed=\"false\">Photo</button></div><p id=\"designer-3d-status\" class=\"designer-disclaimer\" role=\"status\" hidden></p><div id=\"designer-orbit\" class=\"designer-orbit\" aria-label=\"Aperçu interactif du gobelet\"><canvas id=\"designer-orbit-canvas\" width=\"560\" height=\"560\" tabindex=\"0\" aria-label=\"Tourner le gobelet en 3D\" aria-describedby=\"designer-orbit-hint\"></canvas><p id=\"designer-orbit-hint\">Glisse pour tourner. Pince à deux doigts ou utilise la molette pour zoomer.</p><div class=\"designer-orbit-buttons\" aria-label=\"Rotation du gobelet\" role=\"group\"><button type=\"button\" data-orbit-turn=\"-1\" aria-label=\"Tourner à gauche\">←</button><button type=\"button\" data-orbit-turn=\"1\" aria-label=\"Tourner à droite\">→</button><button type=\"button\" id=\"designer-orbit-reset\">Réinitialiser</button></div></div><div id=\"designer-photo\" hidden><div class=\"designer-mockup-frame\"><canvas id=\"designer-mockup-canvas\" width=\"600\" height=\"600\" role=\"img\" aria-label=\"Simulation de votre visuel sur le gobelet\">Aperçu de votre visuel sur le gobelet.</canvas><p class=\"designer-mockup-error\">L’aperçu du produit est indisponible. Vous pouvez continuer en vue à plat.</p></div><div class=\"designer-mockup-actions\"><div class=\"designer-sides\" aria-label=\"Côté montré\" role=\"group\"><button type=\"button\" data-mockup-side=\"front\" aria-pressed=\"true\">Face</button><button type=\"button\" data-mockup-side=\"back\" aria-pressed=\"false\">Dos</button></div></div></div><button type=\"button\" class=\"designer-back-to-flat\">Modifier le placement</button><p class=\"designer-disclaimer\">Simulation sur un gobelet de référence. L’imprimerie locale confirme le rendu et la zone imprimable.</p></div>":isPVC?'':'<div id="designer-preview-product" hidden><canvas class="designer-plain-preview" width="500" height="400" role="img" aria-label="Simulation de l’impression sur la tasse"></canvas><button type="button" class="designer-back-to-flat">Modifier le placement</button><p class="designer-disclaimer">'+(previewOnly?'Aperçu indicatif.':'Simulation indicative. Les dimensions seront confirmées au devis.')+'</p></div>')+
   '</section><section class="designer-controls">'+
-  '<div class="designer-step"><span>01</span><div><h3>Votre image</h3><p>'+(previewOnly?'JPG, PNG ou WebP · 5 Mo maximum.':'Facultative pour le panier. JPG, PNG ou WebP · 5 Mo maximum.')+'</p></div></div><label class="designer-upload"><span id="designer-upload-label">Choisir une image</span><input id="designer-files" type="file" accept="image/jpeg,image/png,image/webp"></label><p id="designer-filename" class="designer-hint designer-filename" aria-live="polite"></p><p id="designer-gesture-hint" class="designer-hint">Glissez pour déplacer l’image. Utilisez la molette ou pincez à deux doigts pour zoomer et dézoomer.</p><button type="button" class="designer-remove" hidden>Retirer l’image</button>'+
+  '<div class="designer-step"><span>01</span><div><h3>Votre image</h3><p>'+(previewOnly?'JPG, PNG ou WebP · 5 Mo maximum.':'Facultative pour le panier. JPG, PNG ou WebP · 5 Mo maximum.')+'</p></div></div><label class="designer-upload"><span id="designer-upload-label">Choisir une image</span><input id="designer-files" type="file" accept="'+allowed.join(',')+'"></label><p id="designer-filename" class="designer-hint designer-filename" aria-live="polite"></p><p id="designer-gesture-hint" class="designer-hint">Glissez pour déplacer l’image. Utilisez la molette ou pincez à deux doigts pour zoomer et dézoomer.</p><button type="button" class="designer-remove" hidden>Retirer l’image</button>'+
   '<div class="designer-order-fields"'+(previewOnly?' hidden':'')+'><div class="designer-step"><span>02</span><div><h3>Votre demande</h3><p>L’imprimeur local confirmera les dimensions réelles et la disponibilité dans le devis.</p></div></div><div class="designer-fields"><label>Quantité<input type="number" id="designer-quantity" min="'+(Number(item.minQuantity)||1)+'" max="100000" value="'+(Number(item.minQuantity)||1)+'"></label><label>Votre zone (facultative)<select id="designer-zone"><option value="">Choisir plus tard</option>'+zones.map(zone=>'<option>'+esc(zone)+'</option>').join('')+'</select></label></div><label>Remise<select id="designer-fulfilment"><option value="pickup">Retrait chez le partenaire</option><option value="delivery">Livraison, tarif à confirmer</option></select></label><label>Précisions<textarea id="designer-notes" rows="2" maxlength="2000" placeholder="Couleur, format, occasion…"></textarea></label><p class="designer-price">'+(item.price==='sur devis'?'Prix sur devis':'Prix indicatif : '+esc(item.price)+' HTG / unité')+'</p></div><p id="designer-message" role="status" class="designer-message"></p><a class="designer-save-login" href="connexion.html" target="_blank" rel="noopener" hidden>Se connecter dans un nouvel onglet</a><a class="designer-save-account" href="client.html" hidden>Voir mes aperçus dans Mon espace</a><button type="button" class="designer-save" hidden>Enregistrer mon aperçu</button><button type="button" class="button dark designer-add"'+(previewOnly?' hidden disabled':'')+'>Ajouter au panier</button><p class="designer-disclaimer">'+(previewOnly?'Aperçu seulement. Ce modèle ne peut pas être commandé pour le moment.':'Le visuel reste sur cet appareil jusqu’à l’envoi d’une demande de devis.')+'</p></section></div></div>';
   const get=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
   const zone=get('.designer-print-zone'),clip=get('.designer-art-clip'),preview=get('#designer-preview-product'),flat=get('#designer-flat'),file=get('#designer-files'),remove=get('.designer-remove'),add=get('.designer-add'),save=get('.designer-save'),saveLogin=get('.designer-save-login'),saveAccount=get('.designer-save-account');
@@ -140,7 +140,7 @@
   const say=text=>{get('#designer-message').textContent=text};
   const draw=(ctx,w,h)=>renderPhoto(ctx,w,h,artwork);
   const readDesign=()=>({layers:artwork?[artwork]:[],config:config(),variant,drawArtwork:draw});
-  const schedule=()=>{orbit?.schedule();photo?.schedule();if(kind==='mug')mugPreview(get('.designer-plain-preview'),draw,config())};
+  const schedule=()=>{orbit?.schedule();photo?.schedule();if(!spec&&kind==='mug')mugPreview(get('.designer-plain-preview'),draw,config())};
   const format=()=>{get('.designer-template-frame').style.aspectRatio=config().width+' / '+config().height};
   const place=()=>{if(artwork)Object.assign(artwork.img.style,{left:artwork.x+'%',top:artwork.y+'%',width:artwork.size+'%'});schedule()};
   function refresh(){
@@ -183,7 +183,7 @@
   file.onchange=async()=>{
    const chosen=file.files[0];file.value='';if(!chosen)return;
    const id=++revision;reading=false;
-   if(!mime.includes(chosen.type)||chosen.size>5*1024*1024){say('Choisissez un fichier JPG, PNG ou WebP de 5 Mo maximum.');return}
+   if(!allowed.includes(chosen.type)||chosen.size>5*1024*1024){if(spec){artwork=null;refresh()}say('Respectez le format indiqué par l’atelier et la limite de 5 Mo.');return}
    reading=true;say('Chargement du visuel…');
    try{
     const img=await readPhoto(chosen);if(disposed||!dialog.open||id!==revision)return;
@@ -202,7 +202,7 @@
    if(!previewOnly&&(!Number.isInteger(quantity)||quantity<min||quantity>100000)){
     say('Indiquez une quantité entre '+min+' et 100 000.');get('#designer-quantity').focus();return;
    }
-   const dimensions=config(),settings={position:{x:pose.x,y:pose.y},size:pose.size,variant,quantity:previewOnly?null:quantity};
+   const dimensions=config(),settings={position:{x:pose.x,y:pose.y},size:pose.size,variant,printSpec:spec,quantity:previewOnly?null:quantity};
    const current=()=>!disposed&&dialog.open&&revision===rev;
    saving=true;save.disabled=true;say('Enregistrement de votre aperçu…');
    try{
@@ -217,7 +217,7 @@
     else say('Impossible d’enregistrer l’aperçu. Votre image est toujours ici. Réessayez.');
    }finally{saving=false;if(!disposed)save.disabled=reading;}
   };
-  add.onclick=async()=>{
+  add.onclick=async()=>{if(spec&&!artwork){say('Ajoutez le fichier d’impression avant de poursuivre.');file.focus();return;}
    if(previewOnly)return;
    const quantity=Number(get('#designer-quantity').value),area=get('#designer-zone').value;
    if(reading){say('Votre image est en cours de chargement. Réessayez dans un instant.');return}
@@ -234,7 +234,7 @@
     await window.anbaArtwork.put(id,png);
     if(disposed||!dialog.open||rev!==revision||chosenVariant!==variant){await window.anbaArtwork.remove(id).catch(()=>{});return}}
     dialog.close();
-    window.addCustomizedItem({id:item.id||null,thumbType:item.type,name:item.name+(isCup?' · '+dimensions.label:''),quantity:String(quantity),zone:area,idea:[(isCup?dimensions.label:'')+(pose?(isCup?' · ':'')+'Gabarit de prévisualisation '+dimensions.width+' × '+dimensions.height+' px, à confirmer par l’imprimeur.':''),notes].filter(Boolean).join(' ').slice(0,2000),fulfilment,example:item.example!==false,artworkId:id,unitPrice:item.price});
+    window.addCustomizedItem({id:item.id||null,thumbType:item.type,name:item.name+(isCup?' · '+dimensions.label:''),quantity:String(quantity),zone:area,idea:[(isCup?dimensions.label:'')+(pose?(isCup?' · ':'')+'Gabarit de prévisualisation '+dimensions.width+' × '+dimensions.height+' px, à confirmer par l’imprimeur.':''),spec?window.AnbaPrintSpec.describe(spec):'',notes].filter(Boolean).join(' ').slice(0,2000),fulfilment,example:item.example!==false,artworkId:id,unitPrice:item.price});
    }catch{if(!disposed)say('Impossible de conserver le visuel sur cet appareil. Réessayez.')}finally{add.disabled=false}
   };
   if(isCup)get('#designer-variant').value=variant;
