@@ -3,7 +3,7 @@ document.querySelectorAll('form').forEach(form=>{
  if(!service||!custom)return;
  function sync(){
   const type=service.value;
-  const options=type==='nourriture'?[['none','Aucune']]:type==='patisserie'?[['none','Aucune'],['text','Texte sur le gâteau']]:(type==='impression'?[['text','Texte ou précisions'],['image','Visuel sur gobelet'],['none','Aucune']]:[['none','Aucune'],['text','Texte ou précisions']]);
+  const options=type==='nourriture'?[['none','Aucune']]:type==='patisserie'?[['none','Aucune'],['text','Texte sur le gâteau']]:(type==='impression'?[['text','Texte ou précisions'],['image','Fichier d’impression'],['none','Aucune']]:[['none','Aucune'],['text','Texte ou précisions']]);
   const previous=custom.value;custom.replaceChildren(...options.map(([value,label])=>new Option(label,value)));if(options.some(([value])=>value===previous))custom.value=previous;
   if(media)media.required=type!=='impression';
   const category=form.elements.category,artwork=form.elements.artwork;

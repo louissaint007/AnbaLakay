@@ -104,7 +104,8 @@ function drawOrder(o,data){
  const state=el('p',o.cancelled?'Commande annulée':o.confirmed?(o.automatic?'Retrait confirmé automatiquement':'Retrait confirmé'):o.seller_at?'Remise par le vendeur, en attente de confirmation':o.buyer_at?'Réception déclarée, remise à confirmer':o.arrived_at?'Acheteur arrivé':o.ready_at?'Prête pour le retrait':'En préparation');state.className='pickup-state';article.append(state);
  if(o.buyer_name)article.append(el('p','Acheteur : '+o.buyer_name));
  if(o.pickup_label||o.address)article.append(el('p',[o.pickup_label,o.address].filter(Boolean).join(' · ')));
- if(o.latitude!=null&&o.longitude!=null)article.append(link('Voir le point sur la carte','https://www.openstreetmap.org/?mlat='+encodeURIComponent(o.latitude)+'&mlon='+encodeURIComponent(o.longitude)));
+ if(o.latitude!=null&&o.longitude!=null)article.append(link('Voir le point sur la carte','https://www.openstreetmap.org/?mlat='+encodeURIComponent(o.latitude)+'&mlon='+encodeURIComponent(o.longitude)+'#map=18/'+encodeURIComponent(o.latitude)+'/'+encodeURIComponent(o.longitude)));
+ else if(o.address)article.append(link('Rechercher l’adresse sur la carte','https://www.openstreetmap.org/search?query='+encodeURIComponent(o.address)));
  if(o.instructions)article.append(el('p',o.instructions));
  if(o.cancelled){root.append(article);return;}
  if(role==='seller'&&!o.ready_at){
