@@ -1,3 +1,4 @@
+@import url("/anba-glass.css?v=1");
 /* Respect the policy document's original content; improve navigation and readability. */
 :root{color-scheme:light;--ink:#1d1d1f;--muted:#515154;--blue:#0066cc;--wash:#f5f5f7;--line:#dedee3}
 *{box-sizing:border-box}

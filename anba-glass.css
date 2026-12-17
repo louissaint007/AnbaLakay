@@ -1,0 +1,186 @@
+/* AnbaLakay — quiet glass.
+ * Frosted chrome and controls; solid reading and payment surfaces.
+ * No runtime JavaScript, webfont, extra imagery, or effects on wallet buttons.
+ * References: Apple HIG / Materials; Apple Technology Overviews / Liquid Glass.
+ */
+html:root {
+  --anba-paper:#f5f6f8;
+  --anba-surface:#fcfdff;
+  --anba-ink:#172538;
+  --anba-blue:#0062c9;
+  --anba-blue-hover:#004fa8;
+  --anba-rim:#d9e1ec;
+  --anba-field:#b6c3d3;
+  --anba-round:22px;
+  --anba-pill:999px;
+  --anba-edge:0 1px 0 rgb(255 255 255 / .9) inset,0 5px 16px rgb(24 41 63 / .06);
+  --anba-float:0 1px 0 #fff inset,0 12px 35px rgb(24 41 63 / .12);
+  --anba-snap:cubic-bezier(.22,.72,.25,1);
+}
+
+/* In tiers: stable page background, paper-like content, and floating chrome. */
+html:root body:is(.shop-v2,.account-ui,.console-workspace,.chat-page,.partner-public),
+html:root body:has(> :is(.a4-shell,.legal-bar)),
+html:root body:has(#pickup-status){
+  background:linear-gradient(155deg,#fdfdfe 0,#f1f4f9 34rem,#f6f7f9 60rem) var(--anba-paper);
+}
+html:root body.shop-v2 .shop-header,
+html:root body:is(.account-ui,.console-workspace,.chat-page) .top,
+html:root body .legal-bar,
+html:root body .partner-public-top {
+  background-color:#fbfcfe;
+  border-bottom:1px solid #e0e6ef;
+  box-shadow:0 1px 0 rgb(255 255 255 / .85) inset,0 4px 18px rgb(19 37 65 / .035);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  html:root body.shop-v2 .shop-header,
+  html:root body:is(.account-ui,.console-workspace,.chat-page) .top,
+  html:root body .legal-bar,
+  html:root body .partner-public-top {
+    background-color:rgb(251 252 254 / .83);
+    -webkit-backdrop-filter:blur(15px) saturate(140%);
+    backdrop-filter:blur(15px) saturate(140%);
+  }
+}
+html:root body :is(.account-popover,.shop-mobile-panel) {
+  background:#fcfdff;border:1px solid #e2e7ee;border-radius:20px;box-shadow:var(--anba-float)
+}
+html:root body .account-menu summary {
+  min-height:44px;border:1px solid #e0e7f1;background:linear-gradient(#fff,#f3f6fa);box-shadow:0 1px 0 white inset;
+}
+
+/* Storefront and printing: let the images and content carry the colour. */
+html:root body.shop-v2 .hero-guide {
+  min-height:44px;border:1px solid #fff;border-radius:var(--anba-pill);
+  background:#f8fbff;color:#172538;box-shadow:var(--anba-float);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  html:root body.shop-v2 .hero-guide {
+    background:rgb(252 253 255 / .87);
+    -webkit-backdrop-filter:blur(12px) saturate(120%);backdrop-filter:blur(12px) saturate(120%);
+  }
+}
+html:root body.shop-v2 :is(.shop-card,.shop-ideas,.a4-entry,.cart-item,.cart-summary),
+html:root body.shop-v2 dialog:is(#cart-dialog,#product-dialog,.designer-dialog),
+html:root body .a4-shell :is(.a4-panel,.a4-file-preview),
+html:root body .a4-shell .a4-grid>aside {
+  border-radius:var(--anba-round);
+  border-color:var(--anba-rim);
+  box-shadow:var(--anba-edge);
+}
+html:root body.shop-v2 .shop-card {background-color:var(--anba-surface)}
+html:root body.shop-v2 .shop-card .product-photo {border-radius:calc(var(--anba-round) - 1px) calc(var(--anba-round) - 1px) 0 0}
+html:root body.shop-v2 .a4-entry {background:linear-gradient(145deg,#fff,#edf3fb)}
+html:root body .a4-shell :is(.a4-panel,.a4-grid>aside) {background-color:var(--anba-surface)}
+html:root body .a4-shell #a4-order-result.a4-order-paid {background:#eefaf1;border-color:#a2cdb0}
+html:root body.shop-v2 :is(.shop-mobile summary,.filters button,.shop-secondary,.plus,.close),
+html:root body .a4-shell :is(.a4-secondary,.a4-switch),
+html:root body .account-login-panel .tabs button {
+  border-radius:var(--anba-pill);
+}
+html:root body.shop-v2 .shop-mobile summary{padding-inline:10px}
+html:root body.shop-v2 :is(.shop-secondary,.close):not(:disabled){
+  box-shadow:0 1px 0 #fff inset,0 2px 7px rgb(23 49 74 / .05)
+}
+
+/* Customer, admin, partner, messages, and policy pages share the same finish.
+   Never override paid/failure badges or other data-driven colours. */
+html:root body.account-ui :is(.panel,.account-name-card,.account-profile-panel),
+html:root body.console-workspace :is(.panel,.stat,.pilot-block,.pilot-visual,.direct-order,.studio-sidebar,.notice-box),
+html:root body.chat-page :is(#chat-thread,#chat-inbox,.chat-history),
+html:root body :is(.legal-intro,.legal-copy section) {
+  border-radius:var(--anba-round);
+  border-color:var(--anba-rim);
+  box-shadow:var(--anba-edge);
+}
+html:root body:is(.account-ui,.console-workspace) .panel {background-color:var(--anba-surface)}
+html:root body.account-ui #client-orders .account-order-card {
+  border-radius:18px;box-shadow:0 1px 0 rgb(255 255 255 / .82) inset;
+}
+html:root body :is(.account-empty,.chat-empty,.notice-box) {border-radius:15px}
+html:root body .account-login-panel .tabs {
+  background:#edf1f7;border:1px solid #e2e8f1;border-radius:var(--anba-pill);
+}
+html:root body .account-login-panel .tabs button[aria-selected=true] {
+  box-shadow:0 1px 0 #fff inset,0 3px 10px rgb(24 41 63 / .075);
+}
+html:root body .partner-public-main {
+  width:min(700px,calc(100% - 24px));margin:clamp(16px,5vw,44px) auto;flex:none;
+  border-radius:26px;
+  border:1px solid var(--anba-rim);
+  background:#fcfdff;
+  box-shadow:var(--anba-edge);
+  padding:clamp(20px,5vw,48px);
+}
+html:root body:has(#pickup-status) main :is(article,section){
+  border-radius:var(--anba-round); border-color:var(--anba-rim);box-shadow:var(--anba-edge)
+}
+
+/* Primary actions get a clean solid-blue keyline, secondaries quiet emphasis.
+   A4 checkout controls are intentionally not selected here. */
+html:root body.shop-v2 .shop-primary:not(:disabled),
+html:root body.account-ui .button:not(.secondary,.danger,[aria-disabled=true],:disabled),
+html:root body.console-workspace .button:not(.secondary,.danger,[aria-disabled=true],:disabled),
+html:root body.chat-page .chat-send:not(:disabled) {
+  background:linear-gradient(178deg,#086bc9,var(--anba-blue));
+  color:white;
+  border-radius:var(--anba-pill);
+  box-shadow:0 1px 0 rgb(255 255 255 / .22) inset,0 4px 12px rgb(0 71 148 / .16);
+}
+html:root body.shop-v2 .shop-primary:hover:not(:disabled),
+html:root body.account-ui .button:hover:not(.secondary,.danger,[aria-disabled=true],:disabled),
+html:root body.console-workspace .button:hover:not(.secondary,.danger,[aria-disabled=true],:disabled),
+html:root body.chat-page .chat-send:hover:not(:disabled){background:var(--anba-blue-hover)}
+html:root body:is(.account-ui,.console-workspace,.chat-page) :is(.button,.row-button,.chat-send,.chat-quiet),
+html:root body .partner-public-action,
+html:root body:has(#pickup-status) button {border-radius:var(--anba-pill)}
+html:root body.shop-v2 .main-nav>a,
+html:root body .top-right>a,
+html:root body.console-workspace .workspace-links a {border-radius:var(--anba-pill)}
+html:root body .account-footer {border-top:1px solid #e0e6ef;background:#f6f8fb}
+
+html:root body:is(.shop-v2,.account-ui,.console-workspace,.chat-page) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),select,textarea),
+html:root body .a4-shell :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),select,textarea),
+html:root body:has(#pickup-status) :is(input,select,textarea) {
+  border-radius:14px;box-shadow:0 1px 2px rgb(24 41 63 / .034) inset;
+}
+html:root body :where(a,button,input,select,textarea,summary):focus-visible {
+  outline:3px solid #005ebd;outline-offset:3px;
+}
+
+/* CSS-only feedback. No import of JS, no scroll-triggered reflow, no entrance
+   animation on the forms that people are trying to finish. */
+@media(prefers-reduced-motion:no-preference) {
+  html:root body :is(.shop-primary,.shop-secondary,.hero-guide,.row-button,.chat-quiet,.chat-send,.partner-public-action,.account-menu summary),
+  html:root body:is(.account-ui,.console-workspace) .button {
+    transition:background-color .18s var(--anba-snap),border-color .18s var(--anba-snap),box-shadow .22s var(--anba-snap),transform .18s var(--anba-snap);
+  }
+  html:root body :is(.shop-primary,.shop-secondary,.hero-guide,.row-button,.chat-quiet,.chat-send,.partner-public-action):active:not(:disabled,[aria-disabled=true]),
+  html:root body:is(.account-ui,.console-workspace) .button:active:not(:disabled,[aria-disabled=true]) {
+    transform:translateY(1px) scale(.985);
+  }
+  html:root body :is(.account-menu,.shop-mobile)[open]>:is(.account-popover,.shop-mobile-panel) {
+    transform-origin:top right;animation:anba-float-in .23s var(--anba-snap) both
+  }
+  @media(hover:hover) and (pointer:fine) {
+    html:root body.shop-v2 .shop-card {transition:box-shadow .26s var(--anba-snap),transform .24s var(--anba-snap)}
+    html:root body.shop-v2 .shop-card:hover {transform:translateY(-3px);box-shadow:0 9px 22px rgb(23 39 65 / .10)}
+  }
+}
+@keyframes anba-float-in {from{opacity:0;transform:translateY(-4px) scale(.985)}to{opacity:1;transform:none}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  html:root body.shop-v2 :is(.shop-header,.hero-guide),
+  html:root body:is(.account-ui,.console-workspace,.chat-page) .top,
+  html:root body :is(.legal-bar,.partner-public-top) {
+    background-color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+@media(max-width:480px){
+  html:root {--anba-round:18px}
+  html:root body.shop-v2 .hero-guide {min-height:44px}
+  html:root body .partner-public-main {border-radius:19px}
+}
+@media print{
+  html:root body:has(#pickup-status){background:#fff}
+  html:root body:has(#pickup-status) main :is(article,section){box-shadow:none}
+}
