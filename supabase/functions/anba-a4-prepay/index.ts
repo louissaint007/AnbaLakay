@@ -58,7 +58,7 @@ async function handle(req,env,network=fetch){
      body:JSON.stringify({p_buyer:buyer,p_order:order,p_operation:op,...extra})});
    if(!r.ok)throw Error('ledger');
    const l=await r.json();
-   if(l&&(l.order_id!==order||l.reference!=='ANBA-A4-'+order||minor(l.amount)<2500||!methods.includes(l.method)))throw Error('ledger_mismatch');
+   if(l&&(l.order_id!==order||!new RegExp('^ANBA-A4-'+order+'(?:-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?$','i').test(l.reference||'')||minor(l.amount)<2500||!methods.includes(l.method)))throw Error('ledger_mismatch');
    return l;
   }
   let l=await ledger('status');
@@ -77,12 +77,23 @@ async function handle(req,env,network=fetch){
     return n?.available===true&&Array.isArray(n.currencies)&&n.currencies.includes('HTG')&&Number.isFinite(min)&&min>0&&minor(l.amount)/100>=min&&minor(l.amount)/100<=max;
    }catch{return false}
   }
+  async function retryClaim(method){
+   const old=await provider('/payments/'+l.transaction_id,l.transaction_id);
+   if(old.data.status==='completed'){await observe(old);return;}
+   if(old.data.status!=='failed')throw Error('retry_uncertain');
+   const r=await read(url+'/rest/v1/rpc/anbalakay_a4_claim_retry',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_buyer:buyer,p_order:order,p_id:old.ref,p_ref:l.reference,p_method:method})});
+   if(!r.ok)throw Error('retry_claim');
+   const replacement=await r.json();
+   if(!replacement||replacement.claimed!==true||replacement.state!=='creating'||replacement.order_id!==order||replacement.reference===l.reference||replacement.method!==method||minor(replacement.amount)!==minor(l.amount))throw Error('retry_conflict');
+   l=replacement;
+  }
   if(body.operation==='start'){
    const method=requested??(l.state==='ready'?'moncash':l.method);
-   if(l.state==='ready'&&method==='natcash'&&!await offersNatcash())return json({error:'method_unavailable'},409);
+   if(['ready','failed'].includes(l.state)&&method==='natcash'&&!await offersNatcash())return json({error:'method_unavailable'},409);
    if(l.state==='ready')l=await ledger('claim',{p_method:method});
+   else if(l.state==='failed')await retryClaim(method);
    if(!l)return json({error:'not_allowed'},404);
-   if(l.method!==method)return json({error:'other_method_in_progress'},409);
+   if(l.state!=='completed'&&l.method!==method)return json({error:'other_method_in_progress'},409);
   }
   function evidence(d,id){
    const ref=String(d?.transaction_id??'');
@@ -105,7 +116,7 @@ async function handle(req,env,network=fetch){
   }
   if(webhook){
    if((requested&&l.method!==requested)||l.state==='ready'||(l.transaction_id&&l.transaction_id!==body.transaction_id))return json({error:'not_allowed'},409);
-   if(['creating','pending','processing'].includes(l.state))
+   if(['creating','pending','processing','failed'].includes(l.state))
     await observe(await provider('/payments/'+body.transaction_id,body.transaction_id));
    return json({received:true});
   }
@@ -159,7 +170,7 @@ async function handle(req,env,network=fetch){
    await observe(p);await recoverNatcashLink(p);
   }
   const payment=body.operation==='start'&&['pending','processing'].includes(l.state)?safeUrl(l.payment_url,l.method):null;
-  return json({order_id:l.order_id,amount:minor(l.amount)/100,mode:'live',method:l.method,currency:'HTG',state:l.state,...(payment?{payment_url:payment}:{}),...(body.operation==='start'&&l.method==='natcash'&&['pending','processing'].includes(l.state)&&!payment?{redirect_unavailable:true}:{}),...(l.state==='ready'?{available_methods:await offersNatcash()?methods:['moncash']}: {})});
- }catch{return json({error:'verification_unavailable'},502);}
+  return json({order_id:l.order_id,amount:minor(l.amount)/100,mode:'live',method:l.method,currency:'HTG',state:l.state,...(payment?{payment_url:payment}:{}),...(activeState(l.state)?{redirect_available:!!safeUrl(l.payment_url,l.method)}:{}),...(body.operation==='start'&&activeState(l.state)&&!payment?{redirect_unavailable:true}:{}),...(['ready','failed'].includes(l.state)?{available_methods:await offersNatcash()?methods:['moncash']}: {})});
+ }catch(e){return ['retry_uncertain','retry_conflict'].includes(e?.message)?json({error:'retry_check_required'},409):json({error:'verification_unavailable'},502);}
 }
 Deno.serve(req=>handle(req,Deno.env));

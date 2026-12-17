@@ -10,7 +10,7 @@ const mime=['image/jpeg','image/png','image/webp'];
 const zoneList=['Lalue','Delmas','Pétion-Ville','Port-au-Prince'];
 const ids=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const labels={
- payment_failed:'La tentative a échoué. Si ton portefeuille n’a pas été débité, tu peux passer une nouvelle commande.',
+ payment_failed:'La tentative a échoué. Vous pouvez reprendre le paiement sur cette commande.',
  awaiting_payment:'Commande enregistrée. Choisissez votre mode de paiement.',
  paid_awaiting_partner:'Paiement reçu. L’imprimerie doit encore confirmer la prise en charge.',
  awaiting_partner:'Commande reçue. Vous pourrez payer une fois qu’elle l’aura acceptée.',
@@ -38,7 +38,7 @@ function validateInfo(x){
 function validOrder(x){
  return ids.test(x?.order_id||'')&&Object.hasOwn(labels,x.state)&&x.currency==='HTG'&&Number.isSafeInteger(x.total_minor)&&x.total_minor>=0;
 }
-const canPay=x=>(x?.state==='awaiting_payment'&&x.prepay_enabled===true)||(x?.state==='ready_to_pay'&&x.wallet_enabled===true);
+const canPay=x=>(['awaiting_payment','payment_failed'].includes(x?.state)&&x.prepay_enabled===true)||(x?.state==='ready_to_pay'&&x.wallet_enabled===true);
 let paymentBusy=false,leavingToPay=false;
 const walletNote=$('a4-wallet-note'), natcash=$('a4-natcash');
 const walletButton=method=>method==='natcash'?natcash:wallet, walletName=method=>method==='natcash'?'NatCash':'MonCash';
@@ -67,27 +67,31 @@ async function walletAction(id,operation,method){
  }
  try{
   const {data}=await c.auth.getSession();if(!data?.session?.access_token)throw Error('sign_in');
-  const prepay=active.state==='awaiting_payment';
+  const prepay=['awaiting_payment','payment_failed'].includes(active.state)&&active.prepay_enabled===true;
   const r=await fetch(prepay?'/api/a4-prepay':'/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({operation,confirm:operation==='start',...(prepay?{order_id:id,...(method?{method}:{})}:{})})});
   const p=await r.json();if(!r.ok)throw Error(p.error||'unavailable');
   if(active?.order_id!==id)return;
   if(p.order_id!==id||p.mode!=='live'||!(prepay?['moncash','natcash']:['moncash']).includes(p.method)||(operation==='start'&&method&&p.method!==method)||Math.round(Number(p.amount)*100)!==active.total_minor||p.currency!=='HTG')throw Error('mismatch');
   if(p.state==='completed'){clearPayment();active.state=prepay?'paid_awaiting_partner':'paid';result.classList.add('a4-order-paid');$('a4-order-state').textContent=labels[active.state];walletNote.textContent='';void historyList();return;}
-  if(p.state==='failed'){clearPayment();active.state='payment_failed';$('a4-order-state').textContent=labels.payment_failed;walletNote.textContent='';void historyList();return;}
-  if(p.state==='creating'){clearPayment();$('a4-order-state').textContent='Paiement en préparation. Ne lance pas une autre tentative.';walletNote.textContent='';return;}
-  if(!['ready','pending','processing'].includes(p.state))throw Error('mismatch');
   const name=walletName(p.method);
-  $('a4-order-state').textContent=p.state==='ready'?labels[active.state]:'Paiement '+name+' en attente de confirmation.';
-  const choices=p.state==='ready'?['moncash',...(prepay&&Array.isArray(p.available_methods)&&p.available_methods.includes('natcash')?['natcash']:[])]:[p.method];
+  if(!['failed','creating','ready','pending','processing'].includes(p.state))throw Error('mismatch');
+  if(p.state==='failed'&&!prepay){clearPayment();$('a4-order-state').textContent='Le paiement a échoué.';walletNote.textContent='';return;}
+  const choosing=['ready','failed'].includes(p.state);
+  const noPortal=p.redirect_unavailable===true||p.redirect_available===false;
+  $('a4-order-state').textContent=p.state==='ready'?labels.awaiting_payment:p.state==='failed'?labels.payment_failed:
+   p.state==='creating'?'Ouverture du paiement non confirmée.':noPortal?'Le portail '+name+' n’a pas pu s’ouvrir.':'Paiement '+name+' non confirmé.';
+  const choices=choosing?['moncash',...(prepay&&Array.isArray(p.available_methods)&&p.available_methods.includes('natcash')?['natcash']:[])]:[p.method];
   for(const choice of ['moncash','natcash']){
    const b=walletButton(choice);
-   setWalletLabel(b,p.state==='ready'?'Payer '+htg(active.total_minor)+' avec '+walletName(choice):'Rouvrir le même paiement '+walletName(choice));
+   setWalletLabel(b,p.state==='ready'?'Payer '+htg(active.total_minor)+' avec '+walletName(choice):
+    p.state==='failed'?'Réessayer avec '+walletName(choice):
+    p.state==='creating'||noPortal?'Réessayer d’ouvrir '+walletName(choice):'Rouvrir le même paiement '+walletName(choice));
    b.hidden=!choices.includes(choice);
   }
-  walletNote.textContent=p.state==='ready'?'Vérifie le montant avant de payer.':'Paiement en attente. Ne lance pas une deuxième tentative.';
-  if(p.redirect_unavailable===true){
-   clearPayment();walletNote.textContent='Le portail NatCash n’a pas pu être ouvert en toute sécurité. Ne paie pas cette commande ailleurs ; vérifie son statut.';return;
-  }
+  walletNote.textContent=p.state==='ready'?'Vérifiez le montant avant de payer.':
+   p.state==='failed'?'La commande et le fichier sont conservés. Si vous voyez un débit, vérifiez le statut avant de réessayer.':
+   p.state==='creating'||noPortal?'Vous pouvez reprendre cette tentative sans refaire la commande.':
+   'Si votre portefeuille a été débité, vérifiez le statut avant de réessayer.';
   if(operation==='start'&&p.payment_url){
    const u=new URL(p.payment_url);
    const hosts=['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co','moncashbutton.digicelgroup.com'];
@@ -101,7 +105,13 @@ async function walletAction(id,operation,method){
    leavingToPay=true;
   }
  }catch(e){
-  if(active?.order_id===id){clearPayment();$('a4-order-state').textContent='Statut du paiement non confirmé.';walletNote.textContent=operation==='start'?'Impossible de confirmer l’ouverture du paiement. Vérifie le statut avant de réessayer.':'MonCash n’est pas disponible pour cette commande. Vérifie le statut dans un instant.';}
+  if(active?.order_id===id){
+   clearPayment();
+   const starting=operation==='start'&&['moncash','natcash'].includes(method)&&active.prepay_enabled===true;
+   $('a4-order-state').textContent=starting?'Le portail '+walletName(method)+' n’a pas pu s’ouvrir.':'Statut du paiement non confirmé.';
+   walletNote.textContent=starting?'Réessayez sur cette commande. Le site vérifie la tentative existante avant d’en ouvrir une autre.':'Utilisez « Vérifier le statut » dans un instant.';
+   if(starting){pressed.hidden=false;setWalletLabel(pressed,'Réessayer d’ouvrir '+walletName(method));}
+  }
  }finally{
   if(!leavingToPay){
    paymentBusy=false;wallet.disabled=false;natcash.disabled=false;
