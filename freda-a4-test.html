@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Essai Freda Pay | AnbaLakay</title>
+ <link rel="stylesheet" href="/freda-a4-test.css">
+</head>
+<body>
+ <main>
+  <a class="back" href="/connexion.html">← Connexion à l’espace de test</a>
+  <section class="card" aria-labelledby="title">
+   <p class="badge">AnbaLakay · Espace de test</p>
+   <h1 id="title">Essayer Freda Pay</h1>
+   <p>Impression A4 · <strong>25 G fictives</strong>. Cet essai ne paie aucune commande réelle et ne change rien à Tranzak.</p>
+   <div class="choices" aria-label="Mode de paiement">
+    <button type="button" data-method="moncash">MonCash</button>
+    <button type="button" data-method="natcash">NatCash</button>
+   </div>
+   <p id="freda-status" role="status" aria-live="polite">Choisis le portefeuille à essayer.</p>
+   <a class="action" id="freda-pay-link" hidden target="_blank" rel="noopener noreferrer">Ouvrir Freda Pay dans un nouvel onglet</a>
+   <button class="status" type="button" id="freda-refresh" hidden>Vérifier le paiement</button>
+  </section>
+ </main>
+ <script type="module" src="/freda-a4-test.mjs"></script>
+</body>
+</html>
