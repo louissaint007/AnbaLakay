@@ -24,7 +24,7 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
    if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('supabase-js'))return r.fulfill({contentType:'text/javascript',body:sdk});
    if(u.href===providerURL&&r.request().isNavigationRequest()){
     providerVisits.push(u.href);
-    return r.fulfill({contentType:'text/html',body:'<title>Portail officiel simulé</title><h1>Portail de paiement simulé</h1>'});
+    return r.fulfill({contentType:'text/html; charset=utf-8',body:'<title>Portail officiel simulé</title><h1>Portail de paiement simulé</h1>'});
    }
    if(u.origin!==origin)return r.abort();
    if(u.pathname==='/api/a4-prepay'){
