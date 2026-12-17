@@ -100,18 +100,31 @@ async function refresh(){
  $('a4-check').disabled=true;
  try{
   const {data,error}=await c.rpc('anbalakay_a4_order_status',{p_order_id:active.order_id});
-  if(error)throw error;show(data);msg.textContent='';
+  if(error)throw error;if(active?.order_id===data?.order_id){show(data);msg.textContent='';}
  }catch{msg.textContent='Le statut n’a pas pu être actualisé. Aucun paiement n’est confirmé par cet écran.'}
  finally{$('a4-check').disabled=false}
 }
 async function imagePNG(file){
  if(!file||!mime.includes(file.type)||file.size<=0||file.size>5*1024*1024)throw Error('format');
- const image=await createImageBitmap(file);
+ let image;
+ try{image=await createImageBitmap(file)}catch{throw Error('format')}
  try{
-  if(image.width>10000||image.height>10000||image.width*image.height>36000000)throw Error('dimensions');
-  const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d',{colorSpace:'srgb'}).drawImage(image,0,0);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-  if(!blob||blob.size>10*1024*1024)throw Error('png');return blob;
+  if(!image.width||!image.height||image.width>10000||image.height>10000||image.width*image.height>36000000)throw Error('dimensions');
+  const canvas=document.createElement('canvas');
+  let scale=Math.min(1,3508/Math.max(image.width,image.height));
+  for(let pass=0;pass<4;pass++){
+   canvas.width=Math.max(1,Math.round(image.width*scale));
+   canvas.height=Math.max(1,Math.round(image.height*scale));
+   const ctx=canvas.getContext('2d',{colorSpace:'srgb'});
+   if(!ctx)throw Error('png');
+   ctx.imageSmoothingQuality='high';
+   ctx.drawImage(image,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!blob||blob.size<=0)throw Error('png');
+   if(blob.size<=10*1024*1024)return blob;
+   scale*=Math.min(0.88,Math.sqrt(10*1024*1024/blob.size)*0.94);
+  }
+  throw Error('png');
  }finally{image.close()}
 }
 function renderPending(){
@@ -140,7 +153,7 @@ form.onsubmit=async e=>{
   if(!pending?.uploaded){
    const source=form.elements.upload.files[0],blob=await imagePNG(source);
    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await source.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
-   if(pending&&pending.digest!==digest)throw Error('same_file');
+   if(pending&&pending.digest!==digest)pending=null; // A different file starts a new, still-unsent submission.
    if(!pending)pending={owner:user.id,id:crypto.randomUUID(),quantity:q,zone:z,instructions:form.elements.instructions.value.trim(),uploaded:false,digest};
    else Object.assign(pending,{quantity:q,zone:z,instructions:form.elements.instructions.value.trim()});
    pending.path=user.id+'/'+pending.id+'.png';
@@ -161,7 +174,15 @@ form.onsubmit=async e=>{
  }finally{busy=false;renderPending()}
 };
 $('a4-check').onclick=()=>void refresh();
-$('a4-new').onclick=()=>{clearPayment();active=null;del(activeKey);result.hidden=true;panel.hidden=!info;renderPending()};
+$('a4-new').onclick=()=>{
+ if(busy||paymentBusy||!info)return;
+ clearPayment();active=null;del(activeKey);
+ const url=new URL(location.href);
+ if(url.searchParams.has('commande')){url.searchParams.delete('commande');history.replaceState(null,'',url.href);}
+ result.hidden=true;panel.hidden=false;
+ if(!pending){form.reset();clearPreview();form.elements.quantity.value=Math.max(info.product.minimum_quantity||1,Math.ceil(info.product.minimum_minor/info.product.unit_price_minor));}
+ msg.textContent='';renderPending();form.elements.upload.focus();
+};
 $('a4-switch').onclick=async()=>{await c.auth.signOut({scope:'local'});location.reload()};
 login.onsubmit=async e=>{
  e.preventDefault();const b=login.querySelector('button');b.disabled=true;
