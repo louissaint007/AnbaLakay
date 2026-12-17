@@ -10,7 +10,7 @@ const mime=['image/jpeg','image/png','image/webp'];
 const zoneList=['Lalue','Delmas','Pétion-Ville','Port-au-Prince'];
 const ids=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const labels={
- payment_failed:'Paiement non abouti. Vérifiez votre compte MonCash avant toute nouvelle commande.',
+ payment_failed:'La tentative MonCash a échoué. Si ton portefeuille n’a pas été débité, tu peux passer une nouvelle commande.',
  awaiting_payment:'Commande enregistrée. Vous pouvez maintenant payer par MonCash.',
  paid_awaiting_partner:'Paiement reçu. L’imprimerie doit encore confirmer la prise en charge.',
  awaiting_partner:'Commande reçue. Vous pourrez payer une fois qu’elle l’aura acceptée.',
@@ -49,7 +49,8 @@ function show(x,focus=false){
  active=x;set(activeKey,{owner:user.id,id:x.order_id});panel.hidden=true;result.hidden=false;
  $('a4-order-total').textContent=htg(x.total_minor);$('a4-order-state').textContent=labels[x.state];
  const allowed=canPay(x);
- walletNote.textContent=allowed?'Vérification de MonCash…':x.state==='ready_to_pay'?'Le paiement en ligne n’est pas disponible pour cette commande.':'';
+ if(allowed)$('a4-order-state').textContent='Vérification du statut du paiement…';
+ walletNote.textContent=!allowed&&x.state==='ready_to_pay'?'Le paiement en ligne n’est pas disponible pour cette commande.':'';
  if(allowed)void walletAction(x.order_id,'status');
  if(focus)$('a4-result-title').focus();
 }
@@ -69,9 +70,10 @@ async function walletAction(id,operation){
   if(active?.order_id!==id)return;
   if(p.order_id!==id||p.mode!=='live'||p.method!=='moncash'||Math.round(Number(p.amount)*100)!==active.total_minor||p.currency!=='HTG')throw Error('mismatch');
   if(p.state==='completed'){clearPayment();active.state=prepay?'paid_awaiting_partner':'paid';$('a4-order-state').textContent=labels[active.state];walletNote.textContent='';void historyList();return;}
-  if(p.state==='failed'){clearPayment();walletNote.textContent='MonCash n’a pas confirmé ce paiement. Ne paie pas de nouveau avant vérification.';return;}
-  if(p.state==='creating'){wallet.hidden=true;walletNote.textContent='Un paiement est déjà en cours de préparation. Vérifie le statut avant de recommencer.';return;}
+  if(p.state==='failed'){clearPayment();active.state='payment_failed';$('a4-order-state').textContent=labels.payment_failed;walletNote.textContent='';void historyList();return;}
+  if(p.state==='creating'){clearPayment();$('a4-order-state').textContent='Paiement en préparation. Ne lance pas une autre tentative.';walletNote.textContent='';return;}
   if(!['ready','pending','processing'].includes(p.state))throw Error('mismatch');
+  $('a4-order-state').textContent=p.state==='ready'?labels[active.state]:'Paiement MonCash en attente de confirmation.';
   wallet.textContent=p.state==='ready'?'Payer '+htg(active.total_minor)+' avec MonCash':'Rouvrir le même paiement MonCash';
   wallet.hidden=!providerLink.hidden;
   walletNote.textContent=p.state==='ready'?'Vérifie le montant avant de payer sur le site officiel MonCash.':'Paiement en attente. Ne lance pas une deuxième tentative.';
@@ -83,7 +85,7 @@ async function walletAction(id,operation){
    walletNote.textContent='Si MonCash ne te renvoie pas dans Mon espace, reviens à cet onglet pour vérifier le statut.';
   }
  }catch(e){
-  if(active?.order_id===id){wallet.hidden=true;walletNote.textContent=operation==='start'?'Impossible de confirmer l’ouverture du paiement. Vérifie le statut avant de réessayer.':'MonCash n’est pas disponible pour cette commande. Vérifie le statut dans un instant.';}
+  if(active?.order_id===id){clearPayment();$('a4-order-state').textContent='Statut du paiement non confirmé.';walletNote.textContent=operation==='start'?'Impossible de confirmer l’ouverture du paiement. Vérifie le statut avant de réessayer.':'MonCash n’est pas disponible pour cette commande. Vérifie le statut dans un instant.';}
  }finally{
   paymentBusy=false;wallet.disabled=false;
   if(operation==='start')wallet.removeAttribute('aria-busy');
