@@ -176,10 +176,62 @@
   const [whole, decimals='']=raw.replace(',','.').split('.');
   return Number(whole)*100+Number(decimals.padEnd(2,'0'));
  }
+ function mountBehavior(root,db) {
+  const section=root.querySelector('[data-pilot-behavior]');
+  if(!section)return ()=>{};
+  const status=section.querySelector('[data-behavior-status]'), chart=section.querySelector('[data-behavior-chart]');
+  const buttons=[...section.querySelectorAll('[data-behavior-days]')];
+  let days=30, request=0;
+  const entries=[
+   ['Boutique · Ce qui attire l’attention','boutique','graph-blue',[
+     ['page_view','Pages vues avec accord'],['catalog_seen','Catalogue aperçu'],['zones_seen','Zones de service aperçues'],
+     ['guide_seen','Guide de commande aperçu'],['offer_open','Clics sur une offre'],['idea_open','Clics sur un modèle'],
+     ['cart_open','Ouvertures du panier'],['a4_click','Clics vers l’impression A4']]],
+   ['Impression A4 · Étapes observées','impression-a4','graph-teal',[
+     ['page_view','Pages vues avec accord'],['file_ready','Fichiers sélectionnés'],['order_saved','Commandes reçues par le site'],
+     ['pay_moncash','Clics vers MonCash'],['pay_natcash','Clics vers NatCash'],
+     ['portal_redirect','Redirections lancées'],['payment_paid_view','Confirmations affichées']]],
+   ['Blocages détectés','errors','graph-rust',[
+     ['impression-a4:file_rejected','Fichier non accepté'],['impression-a4:order_error','Commande non confirmée'],
+     ['impression-a4:portal_error','Portail non disponible'],['impression-a4:payment_failed_view','Échec de paiement affiché'],
+     ['boutique:app_error','Erreur de page · boutique'],['impression-a4:app_error','Erreur de page · A4']]]
+  ];
+  async function load() {
+   const revision=++request;
+   chart.replaceChildren();status.textContent='Chargement des compteurs…';
+   try{
+    const {data,error}=await db.rpc('anbalakay_behavior_snapshot',{p_days:days});
+    if(revision!==request)return;
+    if(error||data?.days!==days||!Array.isArray(data.counts))throw Error('unavailable');
+    const totals=new Map(data.counts.map(x=>[x.page+':'+x.event,count(x.total)]));
+    if(![...totals.values()].some(n=>n>0)){status.textContent='Aucune interaction détaillée enregistrée sur cette période.';return;}
+    status.textContent=days+' derniers jours · Les redirections lancées ne prouvent pas que le portail s’est ouvert.';
+    for(const [title,page,color,metrics] of entries){
+     const group=make('section','');group.className='pilot-behavior-group';
+     group.append(make('h4',title));const list=make('ul','');
+     const values=metrics.map(([ev])=>totals.get(page==='errors'?ev:page+':'+ev)||0);
+     const max=Math.max(1,...values);
+     metrics.forEach(([,label],i)=>{
+      const n=values[i], li=make('li',''), name=make('span',label), mark=make('span',fmt(n)), meter=make('meter','');
+      li.className='pilot-shop-metric '+color;mark.className='pilot-behavior-count';
+      meter.min=0;meter.max=max;meter.value=n;meter.setAttribute('aria-hidden','true');
+      li.append(name,meter,mark);list.append(li);
+     });
+     group.append(list);chart.append(group);
+    }
+   }catch{
+    if(revision===request)status.textContent='Statistiques détaillées indisponibles. Le reste du tableau de bord reste accessible.';
+   }
+  }
+  buttons.forEach(b=>b.addEventListener('click',()=>{days=Number(b.dataset.behaviorDays);buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));void load();}));
+  return load;
+ }
+ 
  window.mountAnbaPilotage = (root,db) => {
   if (!root || !db || root.dataset.mounted === 'oui') return;
   root.dataset.mounted='oui';
   const result=root.querySelector('[data-pilot="result"]'), content=root.querySelector('[data-pilot-content]');
+  const refreshBehavior=mountBehavior(root,db);
   let snapshot=null;
   let range=30;
   const periods=[...root.querySelectorAll('[data-days]')];
@@ -189,6 +241,7 @@
    if(snapshot)renderTraffic(root,snapshot,range);
   });
   async function refresh() {
+   void refreshBehavior();
    const {data,error}=await db.rpc('anbalakay_pilotage_snapshot');
    if(error||!data) {content.hidden=true; result.textContent='Impossible de charger le tableau de bord. Réessayez dans un instant.';return false;}
    render(root,data); renderTraffic(root,data,range); snapshot=data; content.hidden=false; result.textContent=''; return true;
