@@ -25,8 +25,8 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
     assert.equal(a.order_id,order);
     if(a.operation==='start'){assert.equal(a.confirm,true);starts.push(a);await heldStart;}
     if(confirmed&&width===390)failedObserved=true;
-    return r.fulfill({json:{order_id:order,amount:50,currency:'HTG',method:'moncash',mode:'live',
-     state:confirmed?(width===390?'failed':'completed'):starts.length?'pending':'ready',...(a.operation==='start'?{payment_url:'https://moncashbutton.digicelgroup.com/test'}:{})}});
+    return r.fulfill({json:{order_id:order,amount:50,currency:'HTG',method:starts[0]?.method||'moncash',mode:'live',available_methods:['moncash','natcash'],
+     state:confirmed?(width===390?'failed':'completed'):starts.length?'pending':'ready',...(a.operation==='start'?{payment_url:a.method==='natcash'?'https://checkout.natcom.com.ht/test':'https://moncashbutton.digicelgroup.com/test'}:{})}});
    }
    const local=path.join(process.cwd(),u.pathname);
    return fs.existsSync(local)?r.fulfill({path:local}):r.fulfill({status:404,body:''});
@@ -39,21 +39,23 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
   await page.locator('input[type=file]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(img,'base64')});
   await page.locator('#a4-submit').click();
   await page.locator('#a4-wallet').getByText('Payer 50 HTG avec MonCash').waitFor();
-  assert.equal(starts.length,0);await page.locator('#a4-wallet').click();
-  const busy=page.locator('#a4-wallet[aria-busy=true]');
+  await page.getByRole('button',{name:'Payer 50 HTG avec NatCash'}).waitFor();
+  const selected=width===390?'natcash':'moncash', name=width===390?'NatCash':'MonCash', control=width===390?'#a4-natcash':'#a4-wallet';
+  assert.equal(starts.length,0);await page.locator(control).click();
+  const busy=page.locator(control+'[aria-busy=true]');
   await busy.waitFor();assert.equal(await busy.isDisabled(),true);
-  assert.match(await busy.textContent(),/Ouverture de MonCash/);
+  assert.match(await busy.textContent(),new RegExp('Ouverture de '+name));
   assert.match(await page.locator('#a4-wallet-note').textContent(),/Préparation du paiement/);
   assert.equal(await busy.evaluate(el=>getComputedStyle(el,'::before').animationName),width===390?'none':'a4-wallet-spin');
   await busy.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true})));
   releaseStart();
   await page.locator('#a4-provider-link').waitFor();assert.equal(starts.length,1);
-  assert.equal(await page.locator('#a4-wallet').getAttribute('aria-busy'),null);
-  await page.locator('#a4-order-state').getByText('Paiement MonCash en attente de confirmation.').waitFor();
+  assert.equal(await page.locator(control).getAttribute('aria-busy'),null);
+  await page.locator('#a4-order-state').getByText('Paiement '+name+' en attente de confirmation.').waitFor();
   if(width===390){
    confirmed=true;
    await page.locator('#a4-check').click();
-   await page.locator('#a4-order-state').getByText(/tentative MonCash a échoué/).waitFor();
+   await page.locator('#a4-order-state').getByText(/tentative a échoué/).waitFor();
    assert.equal(await page.locator('#a4-wallet').isVisible(),false);
    assert.equal(await page.locator('#a4-provider-link').isVisible(),false);
   }else{
@@ -61,6 +63,7 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
    await page.locator('#a4-order-state').getByText(/Paiement reçu.*imprimerie/).waitFor();
   }
   assert.equal(starts.length,1);
+  assert.equal(starts[0]?.method,selected);
   assert.equal(await page.locator('#a4-order-result.a4-order-paid').count(),width===390?0:1);
   assert.equal(await page.getByText('À rembourser',{exact:true}).count(),0);
   assert.deepEqual(errors,[]);console.log(width+' px : paiement immédiat par commande, clic explicite et attente imprimerie.');

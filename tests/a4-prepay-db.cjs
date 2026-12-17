@@ -34,6 +34,7 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  await db.exec(readFileSync('supabase/migrations/20261217021000_freda_live_a4_pilot.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20261217034400_freda_ussd_pilot.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20261217074500_anbalakay_a4_tranzak_prepay.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261217083000_anbalakay_a4_natcash_candidate.sql','utf8'));
  const file=(owner,i)=>owner+'/f0000000-0000-4000-8000-'+String(i).padStart(12,'0')+'.png';
  const id=(i)=>'aa000000-0000-4000-8000-'+String(i).padStart(12,'0');
  for(const [u,i] of [[a,1],[a,2],[a,3],[b,2],[b,3],[b,4]]) await db.query("insert into storage.objects(bucket_id,name,metadata) values('anbalakay-quote-artwork',$1,'{\"size\": 150, \"mimetype\": \"image/png\"}')",[file(u,i)]);
@@ -62,7 +63,19 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  await assert.rejects(()=>call(a,x.order_id,'observe','123451','completed',50,ref(y)),/incohérente/);
  await call(a,x.order_id,'observe','123451','pending',50,ref(x),'https://moncashbutton.digicelgroup.com/test');
  await call(a,x.order_id,'observe','123451','completed',50,ref(x));
- await call(a,y.order_id,'claim');await call(a,y.order_id,'observe','123452','completed',50,ref(y));
+ const wallet=(buyer,order,...args)=>rpc('prepay_session_wallet',[buyer,order,...args]);
+ const claimWallet=(order,method)=>wallet(a,order,'claim',null,null,null,null,null,method);
+ const observeWallet=(order,tx,state,method,url=null)=>wallet(a,order,'observe',tx,state,50,'ANBA-A4-'+order,url,method);
+ assert.equal(await wallet(b,y.order_id,'status'),null);
+ assert.equal((await wallet(a,x.order_id,'status')).method,'moncash');
+ const winner=await claimWallet(y.order_id,'natcash');
+ assert.equal(winner.claimed,true);assert.equal(winner.method,'natcash');
+ const lost=await claimWallet(y.order_id,'moncash');
+ assert.equal(lost.claimed,false);assert.equal(lost.method,'natcash');
+ await assert.rejects(()=>observeWallet(y.order_id,'123452','completed','moncash'),/incohérente/);
+ assert.equal((await wallet(a,y.order_id,'status')).state,'creating');
+ await observeWallet(y.order_id,'123452','pending','natcash','https://checkout.natcom.com.ht/test');
+ await observeWallet(y.order_id,'123452','completed','natcash');
  await login(a);assert.equal((await rpc('order_status',[x.order_id])).state,'paid_awaiting_partner');
  await login();await assert.rejects(()=>db.query("update public.anbalakay_orders set status='pret' where id=$1",[x.order_id]),/acceptation/);
  await login(s);assert.equal((await rpc('decide',[x.order_id,false,'Machine en panne'])).state,'paid_awaiting_partner');
