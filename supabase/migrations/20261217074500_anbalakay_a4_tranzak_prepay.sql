@@ -227,9 +227,9 @@ AS $function$
  ),jsonb_build_object('enabled',false,'pilot',false));
 $function$;
 create function public.anbalakay_a4_prepay_owner(p_order uuid)
-returns uuid language sql stable security definer set search_path='' as $
+returns uuid language sql stable security definer set search_path='' as $$
  select buyer from private.anbalakay_a4_prepay where order_id=p_order;
-$;
+$$;
 revoke all on function public.anbalakay_a4_prepay_owner(uuid) from public,anon,authenticated;
 grant execute on function public.anbalakay_a4_prepay_owner(uuid) to service_role;
 commit;
