@@ -37,7 +37,7 @@ async function handle(req,env,network=fetch){
  const order=body.order_id;
  const requested=body.method??null;
  if(requested!==null&&(!methods.includes(requested)||body.operation==='status'))return json({error:'invalid_request'},400);
- const read=(endpoint,options={})=>network(endpoint,{...options,redirect:'error',signal:AbortSignal.timeout(6500)});
+ const read=(endpoint,options={},timeout=6500)=>network(endpoint,{...options,redirect:'error',signal:AbortSignal.timeout(timeout)});
  try{
   let buyer;
   if(webhook){
@@ -96,7 +96,7 @@ async function handle(req,env,network=fetch){
    if(!r.ok)throw Error('provider_status');
    const p=await r.json();
    if(p.success!==true||p.test_mode===true)throw Error('provider_mode');
-   return evidence(p.data,id);
+   return evidence(p.data??(l.method==='natcash'?p:null),id);
   }
   async function observe(p,acceptedUrl){
    l=await ledger('observe',{p_id:p.ref,p_state:p.data.status,p_amount:Number(p.data.amount),p_reference:p.data.reference,
@@ -109,14 +109,42 @@ async function handle(req,env,network=fetch){
     await observe(await provider('/payments/'+body.transaction_id,body.transaction_id));
    return json({received:true});
   }
-  if(l.claimed){
-   const r=await read(GATEWAY+'/checkout-sessions',{method:'POST',
+  const activeState=s=>['pending','processing'].includes(s);
+  const createCheckout=(timeout)=>read(GATEWAY+'/checkout-sessions',{method:'POST',
     headers:{...h,'Idempotency-Key':l.reference},
-    body:JSON.stringify({amount:minor(l.amount)/100,currency:'HTG',payment_method:l.method,customer_name:'Client AnbaLakay',reference:l.reference})});
-   if(r.ok){
+    body:JSON.stringify({amount:minor(l.amount)/100,currency:'HTG',payment_method:l.method,customer_name:'Client AnbaLakay',reference:l.reference})},timeout);
+  // A NatCash creation can finish at Tranzak after our first network deadline.
+  // Only explicit resume may replay the same key, after proving the existing,
+  // fresh transaction is still active. No replay from polling or webhooks.
+  async function recoverNatcashLink(current){
+   if(body.operation!=='start'||l.method!=='natcash'||!activeState(l.state)||l.transaction_id!==current.ref||safeUrl(l.payment_url,l.method))return;
+   const age=Date.now()-Date.parse(current.data.created_at||'');
+   if(!Number.isFinite(age)||age<0||age>=12*60*1000)return;
+   try{
+    const r=await createCheckout(8500);
+    if(r.status!==200||r.headers.get('Idempotent-Replayed')!=='true')return;
+    const p=await r.json();
+    if(p.success!==true||p.test_mode!==false)return;
+    const replay=evidence(p.data??p,current.ref);
+    if(!activeState(replay.data.status))return;
+    // Keep the current status from the live GET, not the cached creation status.
+    const link=safeUrl(replay.data.payment_url,'natcash');
+    if(link)await observe(current,link);
+   }catch{/* Leave the existing payment untouched if the link cannot be recovered. */}
+  }
+  if(l.claimed){
+   let r;
+   try{r=await createCheckout(l.method==='natcash'?18000:6500);}
+   catch(e){
+    if(l.method!=='natcash')throw e;
+    const existing=await provider('/payments/reference/'+encodeURIComponent(l.reference),null,true);
+    if(existing)await observe(existing);
+   }
+   if(!r){/* Status read above may have recovered the link without a second POST. */}
+   else if(r.ok){
     const p=await r.json();
     if(p.success!==true||p.test_mode!==false)throw Error('provider_mode');
-    const created=evidence(p);
+    const created=evidence(l.method==='natcash'?(p.data??p):p);
     if(['completed','failed'].includes(created.data.status))await observe(await provider('/payments/'+created.ref,created.ref));
     else await observe(created,created.data.payment_url);
    }else if(r.status===409){
@@ -125,9 +153,10 @@ async function handle(req,env,network=fetch){
    }else throw Error('provider_create');
   }else if(l.state==='creating'){
    const p=await provider('/payments/reference/'+encodeURIComponent(l.reference),null,true);
-   if(p)await observe(p);
+   if(p){await observe(p);await recoverNatcashLink(p);}
   }else if(['pending','processing'].includes(l.state)&&tx.test(l.transaction_id||'')){
-   await observe(await provider('/payments/'+l.transaction_id,l.transaction_id));
+   const p=await provider('/payments/'+l.transaction_id,l.transaction_id);
+   await observe(p);await recoverNatcashLink(p);
   }
   const payment=body.operation==='start'&&['pending','processing'].includes(l.state)?safeUrl(l.payment_url,l.method):null;
   return json({order_id:l.order_id,amount:minor(l.amount)/100,mode:'live',method:l.method,currency:'HTG',state:l.state,...(payment?{payment_url:payment}:{}),...(body.operation==='start'&&l.method==='natcash'&&['pending','processing'].includes(l.state)&&!payment?{redirect_unavailable:true}:{}),...(l.state==='ready'?{available_methods:await offersNatcash()?methods:['moncash']}: {})});
