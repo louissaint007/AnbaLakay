@@ -6,6 +6,9 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
   const page=await browser.newPage({viewport:{width,height:850}});
   let placed=false,confirmed=false,failedObserved=false,releaseStart;const starts=[],errors=[];
   const heldStart=new Promise(resolve=>{releaseStart=resolve});
+  const providerHost=width===390?'checkout.natcom.com.ht':'moncashbutton.digicelgroup.com';
+  const providerURL='https://'+providerHost+'/test';
+  const providerVisits=[];
   await page.emulateMedia({reducedMotion:width===390?'reduce':'no-preference'});
   page.on('pageerror',e=>errors.push(e.message));
   const tx=()=>({order_id:order,total_minor:5000,currency:'HTG',state:confirmed?(width===390?(failedObserved?'payment_failed':'awaiting_payment'):'paid_awaiting_partner'):'awaiting_payment',prepay_enabled:!confirmed||(width===390&&!failedObserved)});
@@ -19,6 +22,10 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
   await page.route('**/*',async r=>{
    const u=new URL(r.request().url());
    if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('supabase-js'))return r.fulfill({contentType:'text/javascript',body:sdk});
+   if(u.href===providerURL&&r.request().isNavigationRequest()){
+    providerVisits.push(u.href);
+    return r.fulfill({contentType:'text/html; charset=utf-8',body:'<title>Portail officiel simulé</title><h1>Portail de paiement simulé</h1>'});
+   }
    if(u.origin!==origin)return r.abort();
    if(u.pathname==='/api/a4-prepay'){
     const a=r.request().postDataJSON();
@@ -40,6 +47,9 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
   await page.locator('#a4-submit').click();
   await page.locator('#a4-wallet').getByText('Payer 50 HTG avec MonCash').waitFor();
   await page.getByRole('button',{name:'Payer 50 HTG avec NatCash'}).waitFor();
+  const natStyle=await page.locator('#a4-natcash').evaluate(el=>({bg:getComputedStyle(el).backgroundImage,color:getComputedStyle(el).color}));
+  assert.match(natStyle.bg,/rgb\(255, 223, 104\)/);
+  assert.equal(natStyle.color,'rgb(51, 32, 2)');
   const selected=width===390?'natcash':'moncash', name=width===390?'NatCash':'MonCash', control=width===390?'#a4-natcash':'#a4-wallet';
   assert.equal(starts.length,0);await page.locator(control).click();
   const busy=page.locator(control+'[aria-busy=true]');
@@ -48,16 +58,22 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
   assert.match(await page.locator('#a4-wallet-note').textContent(),/Préparation du paiement/);
   assert.equal(await busy.evaluate(el=>getComputedStyle(el,'::before').animationName),width===390?'none':'a4-wallet-spin');
   await busy.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+  assert.equal(await page.locator('#a4-provider-link').count(),0);
   releaseStart();
-  await page.locator('#a4-provider-link').waitFor();assert.equal(starts.length,1);
-  assert.equal(await page.locator(control).getAttribute('aria-busy'),null);
+  await page.waitForURL(providerURL);
+  await page.getByRole('heading',{name:'Portail de paiement simulé'}).waitFor();
+  assert.deepEqual(providerVisits,[providerURL]);assert.equal(starts.length,1);
+  await page.goBack();
   await page.locator('#a4-order-state').getByText('Paiement '+name+' en attente de confirmation.').waitFor();
+  assert.equal(await page.locator(control).getAttribute('aria-busy'),null);
+  const saved=await page.evaluate(ownerId=>JSON.parse(localStorage.getItem('anba-a4-moncash-return:'+ownerId)),owner);
+  assert.equal(saved.id,order);
   if(width===390){
    confirmed=true;
    await page.locator('#a4-check').click();
    await page.locator('#a4-order-state').getByText(/tentative a échoué/).waitFor();
    assert.equal(await page.locator('#a4-wallet').isVisible(),false);
-   assert.equal(await page.locator('#a4-provider-link').isVisible(),false);
+   assert.equal(await page.locator('#a4-provider-link').count(),0);
   }else{
    confirmed=true;await page.locator('#a4-check').click();
    await page.locator('#a4-order-state').getByText(/Paiement reçu.*imprimerie/).waitFor();
@@ -66,7 +82,7 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
   assert.equal(starts[0]?.method,selected);
   assert.equal(await page.locator('#a4-order-result.a4-order-paid').count(),width===390?0:1);
   assert.equal(await page.getByText('À rembourser',{exact:true}).count(),0);
-  assert.deepEqual(errors,[]);console.log(width+' px : paiement immédiat par commande, clic explicite et attente imprimerie.');
+  assert.deepEqual(errors,[]);console.log(width+' px : paiement immédiat par commande, une seule action pour ouvrir le portail, retour sans deuxième tentative.');
   await page.close();
  }
  const account=await browser.newPage({viewport:{width:390,height:850}});
