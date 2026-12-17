@@ -20,6 +20,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acce
 
 const returnQuery=new URLSearchParams(location.search);
 const monCashReturn=returnQuery.get('retour')==='moncash';
+const checkableA4=o=>(o?.state==='awaiting_payment'&&o.prepay_enabled===true)||(o?.state==='ready_to_pay'&&o.wallet_enabled===true);
+const paidA4=o=>['paid','paid_awaiting_partner'].includes(o.state);
+let paymentChecks=[];
 if(monCashReturn)history.replaceState(history.state,'',location.pathname+'?retour=moncash'+location.hash);
 function recentMonCashOrder(){
  try{
@@ -27,10 +30,14 @@ function recentMonCashOrder(){
   return saved&&Number.isFinite(saved.at)&&Date.now()-saved.at>=0&&Date.now()-saved.at<86400000&&typeof saved.id==='string'?saved.id:null;
  }catch{return null}
 }
-async function reconcileMonCash(order,row){
+function reconcileMonCash(order,row){
  const note=document.createElement('p');note.setAttribute('role','status');row.querySelector('.account-order-content').append(note);
  const button=document.createElement('button');button.type='button';button.className='row-button';button.textContent='Vérifier le paiement MonCash';row.querySelector('.account-order-content').append(button);
- async function check(){
+ let finished=false,lastCheck=0;
+ async function check(automatic=false){
+  const now=Date.now();
+  if(finished||button.disabled||!row.isConnected||(automatic&&now-lastCheck<20000))return;
+  lastCheck=now;
   button.disabled=true;note.textContent='Vérification du paiement MonCash…';
   try{
    const {data}=await c.auth.getSession();
@@ -41,14 +48,19 @@ async function reconcileMonCash(order,row){
    if(!response.ok||v.order_id!==order.order_id||v.mode!=='live'||v.method!=='moncash'||v.currency!=='HTG'||Math.round(Number(v.amount)*100)!==order.total_minor)throw Error('evidence');
    if(v.state==='completed'){
     const badge=row.querySelector('.account-badge');badge.textContent=prepay?'Payée · en attente de l’imprimerie':'Payée';badge.className='account-badge account-badge--success';
-    note.textContent='Paiement MonCash confirmé par AnbaLakay.';button.hidden=true;
+    row.classList.add('account-order-card--paid');
+    note.textContent='Paiement MonCash confirmé par AnbaLakay.';finished=true;button.hidden=true;
     return;
    }
-   note.textContent=v.state==='failed'?'MonCash n’a pas confirmé ce paiement. Ne payez pas une deuxième fois avant vérification.':'Paiement non confirmé pour le moment. Ne payez pas une deuxième fois.';
+   if(v.state==='failed'){
+    const badge=row.querySelector('.account-badge');badge.textContent='Paiement non abouti';badge.className='account-badge account-badge--danger';
+    note.textContent='La tentative a échoué. Vérifiez votre portefeuille avant une nouvelle commande.';finished=true;button.hidden=true;
+   }else if(v.state==='ready'){note.textContent='';}
+   else{row.querySelector('.account-badge').textContent='Paiement en attente';note.textContent='Ne payez pas une deuxième fois.';}
   }catch{note.textContent='Le paiement n’a pas pu être vérifié. Ne payez pas une deuxième fois.'}
   finally{button.disabled=false}
  }
- button.onclick=check;await check();
+ button.onclick=()=>void check();return check;
 }
 const orderPicture = '<svg viewBox="0 0 32 32" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 4h10l5 5v19H9zM19 4v6h5M12 20l3-3 3 3 2-2 2 2"/><circle cx="14" cy="12" r="1.5"/></svg>';
 const orderThumbnail=id=>`<span class="account-order-thumb" data-order-thumb="${escape(id)}" aria-hidden="true">${orderPicture}</span>`;
@@ -87,10 +99,21 @@ async function loadOrders(){
  const directRows=a4.map(o=>{
   const quantity=Number(a4Fields.get(o.order_id)?.quantity||o.quantity);
   const pages=Number.isSafeInteger(quantity)&&quantity>0?quantity+' '+(quantity===1?'page':'pages'):'';
-  return `<article class="account-row account-order-card" id="commande-${escape(o.order_id)}" tabindex="-1">${orderThumbnail(o.order_id)}<div class="account-order-content"><div class="account-row-header"><strong>Impression A4</strong><span class="account-badge account-badge--${o.state==='paid'?'success':o.state==='unavailable'?'danger':'progress'}">${states[o.state]}</span></div><p>${pages?escape(pages)+' · ':''}${escape(orderDate(o.created_at))} · <b>${escape(totalHtg(Number(o.total_minor)/100))}</b></p><a class="account-inline-link account-order-link" href="impression-a4.html?commande=${encodeURIComponent(o.order_id)}">Suivre cette impression <span aria-hidden="true">›</span></a></div></article>`;
+  return `<article class="account-row account-order-card${paidA4(o)?' account-order-card--paid':''}" id="commande-${escape(o.order_id)}" tabindex="-1">${orderThumbnail(o.order_id)}<div class="account-order-content"><div class="account-row-header"><strong>Impression A4</strong><span class="account-badge account-badge--${paidA4(o)?'success':['unavailable','payment_failed'].includes(o.state)?'danger':'progress'}">${states[o.state]}</span></div><p>${pages?escape(pages)+' · ':''}${escape(orderDate(o.created_at))} · <b>${escape(totalHtg(Number(o.total_minor)/100))}</b></p><a class="account-inline-link account-order-link" href="impression-a4.html?commande=${encodeURIComponent(o.order_id)}">Suivre cette impression <span aria-hidden="true">›</span></a></div></article>`;
  }).join('');
  const issue=records.error||direct.error?'<p class="account-empty" role="status">Certaines commandes n’ont pas pu être chargées.</p>':'';
- out.innerHTML=data.length||directRows||issue?directRows+issue+data.map(o=>`<div class="account-row account-order-card">${orderThumbnail(o.id)}<div class="account-order-content"><div class="account-row-header"><strong>${escape(o.product_name)} · ${escape(o.quantity)} unité(s)</strong>${badge(o.status)}</div><p>${escape(orderDate(o.created_at))} · ${escape(totalHtg(o.amount_htg))} · ${escape(statusLabel(o.payment_status))}</p>${o.anbalakay_quotes?.quoted_product_price?`<p>Produits : ${escape(o.anbalakay_quotes.quoted_product_price)} HTG · Livraison : ${escape(o.anbalakay_quotes.quoted_delivery_fee||0)} HTG</p>`:''}${o.anbalakay_quotes?.fulfilment==='pickup'?`<p>Retrait chez l’imprimeur</p>${o.pickup_address&&o.status!=='annule'?`<p>Point de retrait : ${escape(o.pickup_address)}</p>`:''}${o.status==='pret'&&o.pickup_address?'<p>Votre commande est prête à être retirée.</p>':['a_confirmer','en_preparation','pret'].includes(o.status)?'<p>Attendez la confirmation du point de retrait avant de vous déplacer.</p>':''}`:o.anbalakay_deliveries?`<p>Livraison : ${escape(o.anbalakay_deliveries.destination)} · ${escape(statusLabel(o.anbalakay_deliveries.status))}</p>` :''}${['en_preparation','pret','remis'].includes(o.status)?chatLink(o.id):''}</div></div>`).join(''):'<div class="account-empty"><p>Aucune commande pour le moment.</p><a class="account-inline-link" href="index.html#collections">Voir les produits</a></div>';void loadOrderThumbnails(out, listed.filter(o=>visibleIds.has(o.id)));};await loadOrders();
+ out.innerHTML=data.length||directRows||issue?directRows+issue+data.map(o=>`<div class="account-row account-order-card${o.payment_status==='paye'?' account-order-card--paid':''}">${orderThumbnail(o.id)}<div class="account-order-content"><div class="account-row-header"><strong>${escape(o.product_name)} · ${escape(o.quantity)} unité(s)</strong>${badge(o.status)}</div><p>${escape(orderDate(o.created_at))} · ${escape(totalHtg(o.amount_htg))} · ${escape(statusLabel(o.payment_status))}</p>${o.anbalakay_quotes?.quoted_product_price?`<p>Produits : ${escape(o.anbalakay_quotes.quoted_product_price)} HTG · Livraison : ${escape(o.anbalakay_quotes.quoted_delivery_fee||0)} HTG</p>`:''}${o.anbalakay_quotes?.fulfilment==='pickup'?`<p>Retrait chez l’imprimeur</p>${o.pickup_address&&o.status!=='annule'?`<p>Point de retrait : ${escape(o.pickup_address)}</p>`:''}${o.status==='pret'&&o.pickup_address?'<p>Votre commande est prête à être retirée.</p>':['a_confirmer','en_preparation','pret'].includes(o.status)?'<p>Attendez la confirmation du point de retrait avant de vous déplacer.</p>':''}`:o.anbalakay_deliveries?`<p>Livraison : ${escape(o.anbalakay_deliveries.destination)} · ${escape(statusLabel(o.anbalakay_deliveries.status))}</p>` :''}${['en_preparation','pret','remis'].includes(o.status)?chatLink(o.id):''}</div></div>`).join(''):'<div class="account-empty"><p>Aucune commande pour le moment.</p><a class="account-inline-link" href="index.html#collections">Voir les produits</a></div>';void loadOrderThumbnails(out, listed.filter(o=>visibleIds.has(o.id)));
+ const savedId=recentMonCashOrder(),now=Date.now();
+ paymentChecks=a4.filter(checkableA4).flatMap(o=>{
+  const row=document.getElementById('commande-'+o.order_id);if(!row)return [];
+  const age=now-Date.parse(o.created_at);
+  return [{id:o.order_id,recent:age>=0&&age<7200000,check:reconcileMonCash(o,row)}];
+ });
+ const automatic=paymentChecks.filter(x=>x.id===savedId||x.recent).sort((x,y)=>Number(y.id===savedId)-Number(x.id===savedId)).slice(0,3);
+ paymentChecks=automatic;
+ for(const item of automatic)void item.check(true);
+};await loadOrders();
+window.addEventListener('focus',()=>{for(const item of paymentChecks)void item.check(true);});
 
 if(monCashReturn){
  const id=recentMonCashOrder();
@@ -99,9 +122,7 @@ if(monCashReturn){
  if(row){
   history.replaceState(history.state,'',location.pathname+'?retour=moncash#'+row.id);
   row.focus();row.scrollIntoView({block:'nearest'});
-  const current=await c.rpc('anbalakay_a4_order_status',{p_order_id:id});
-  const order=current.data;
-  if(!current.error&&order?.order_id===id&&((order.state==='ready_to_pay'&&order.wallet_enabled===true)||(order.state==='awaiting_payment'&&order.prepay_enabled===true))&&order.currency==='HTG'&&Number.isSafeInteger(order.total_minor))await reconcileMonCash(order,row);
+
  }else{
   const note=document.createElement('p');note.setAttribute('role','status');
   note.textContent='Retrouvez votre commande ci-dessous pour vérifier son paiement. Ne payez pas une deuxième fois.';

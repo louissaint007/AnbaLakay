@@ -61,8 +61,35 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
    await page.locator('#a4-order-state').getByText(/Paiement reçu.*imprimerie/).waitFor();
   }
   assert.equal(starts.length,1);
+  assert.equal(await page.locator('#a4-order-result.a4-order-paid').count(),width===390?0:1);
   assert.equal(await page.getByText('À rembourser',{exact:true}).count(),0);
   assert.deepEqual(errors,[]);console.log(width+' px : paiement immédiat par commande, clic explicite et attente imprimerie.');
   await page.close();
- }}finally{await browser.close()}
+ }
+ const account=await browser.newPage({viewport:{width:390,height:850}});
+ const calls=[],errors=[];
+ account.on('pageerror',e=>errors.push(e.message));
+ const sdk=`export function createClient(){
+  const empty={then:resolve=>resolve({data:[]})};for(const n of ['select','eq','order','limit','in'])empty[n]=()=>empty;
+  return {from:()=>empty,rpc:async n=>({data:n==='anbalakay_a4_my_orders'?[{order_id:'${order}',total_minor:5000,currency:'HTG',state:'awaiting_payment',prepay_enabled:true,created_at:new Date().toISOString()}]:[]}),
+   auth:{getUser:async()=>({data:{user:{id:'${owner}'}}}),getSession:async()=>({data:{session:{access_token:'fixture'}}})}};
+ }`;
+ await account.route('**/*',async r=>{
+  const u=new URL(r.request().url()),s=(body)=>r.fulfill({contentType:'text/javascript',body});
+  if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('supabase-js'))return s(sdk);
+  if(u.origin!==origin)return r.abort();
+  if(u.pathname==='/commande-nav.mjs')return s('export const attachOrderNavigation=()=>{};');
+  if(u.pathname==='/profil.js')return s('export const mountProfile=()=>{};');
+  if(u.pathname==='/api/a4-prepay'){
+   calls.push(r.request().postDataJSON());return r.fulfill({json:{order_id:order,amount:50,currency:'HTG',method:'moncash',mode:'live',state:'completed'}});
+  }
+  const local=path.join(process.cwd(),u.pathname);return fs.existsSync(local)?r.fulfill({path:local}):r.fulfill({status:404,body:''});
+ });
+ await account.goto(origin+'/client.html');
+ const card=account.locator('#commande-'+order+'.account-order-card--paid');
+ await card.waitFor();assert.match(await card.locator('.account-badge').textContent(),/^Payée/);
+ assert.deepEqual(calls,[{operation:'status',order_id:order}]);
+ assert.deepEqual(errors,[]);console.log('Mon espace, sans paramètre retour : rapprochement par statut et carte verte.');
+ await account.close();
+ }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

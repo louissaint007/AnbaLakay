@@ -9,3 +9,6 @@
 .account-ui .account-order-content p {margin:.25rem 0;font-size:.85rem}
 .account-ui .account-order-link {display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;margin-bottom:-.35rem}
 @media(max-width:480px){.account-ui #client-orders .account-order-card{grid-template-columns:3.375rem minmax(0,1fr);gap:.625rem;padding:.65rem}.account-ui .account-order-thumb{width:3.375rem;height:4.25rem}}
+
+.account-ui #client-orders .account-order-card--paid{background:#eefaf1;border-color:#a2cdb0;color:#173b26}
+.account-ui #client-orders .account-order-card--paid .account-badge--success{background:#d8f0df;color:#18562e}
