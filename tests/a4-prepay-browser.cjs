@@ -47,9 +47,12 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
   await page.locator('#a4-submit').click();
   await page.locator('#a4-wallet').getByText('Payer 50 HTG avec MonCash').waitFor();
   await page.getByRole('button',{name:'Payer 50 HTG avec NatCash'}).waitFor();
-  const natStyle=await page.locator('#a4-natcash').evaluate(el=>({bg:getComputedStyle(el).backgroundImage,color:getComputedStyle(el).color}));
-  assert.match(natStyle.bg,/rgb\(255, 223, 104\)/);
-  assert.equal(natStyle.color,'rgb(51, 32, 2)');
+  for(const [walletId,asset] of [['#a4-wallet','moncash'],['#a4-natcash','natcash']]){
+   const brand=page.locator(walletId+' img');
+   await brand.waitFor({state:'visible'});
+   assert.equal(await brand.getAttribute('src'),'/assets/payments/'+asset+'-badge.png');
+   assert.ok(await brand.evaluate(async im=>{await im.decode();return im.naturalWidth>0}));
+  }
   const selected=width===390?'natcash':'moncash', name=width===390?'NatCash':'MonCash', control=width===390?'#a4-natcash':'#a4-wallet';
   assert.equal(starts.length,0);await page.locator(control).click();
   const busy=page.locator(control+'[aria-busy=true]');

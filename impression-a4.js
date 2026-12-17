@@ -42,6 +42,7 @@ const canPay=x=>(x?.state==='awaiting_payment'&&x.prepay_enabled===true)||(x?.st
 let paymentBusy=false,leavingToPay=false;
 const walletNote=$('a4-wallet-note'), natcash=$('a4-natcash');
 const walletButton=method=>method==='natcash'?natcash:wallet, walletName=method=>method==='natcash'?'NatCash':'MonCash';
+function setWalletLabel(button,label){button.querySelector('.a4-wallet-caption').textContent=label;}
 function clearPayment(){wallet.hidden=true;natcash.hidden=true;wallet.disabled=false;natcash.disabled=false;}
 function show(x,focus=false){
  if(!validOrder(x))throw Error('invalid_order');
@@ -61,7 +62,7 @@ async function walletAction(id,operation,method){
  paymentBusy=true;wallet.disabled=true;natcash.disabled=true;
  if(operation==='start'){
   pressed.setAttribute('aria-busy','true');
-  pressed.textContent='Ouverture de '+walletName(method)+'…';
+  setWalletLabel(pressed,'Ouverture de '+walletName(method)+'…');
   walletNote.textContent='Préparation du paiement en cours. Patiente un instant.';
  }
  try{
@@ -80,7 +81,7 @@ async function walletAction(id,operation,method){
   const choices=p.state==='ready'?['moncash',...(prepay&&Array.isArray(p.available_methods)&&p.available_methods.includes('natcash')?['natcash']:[])]:[p.method];
   for(const choice of ['moncash','natcash']){
    const b=walletButton(choice);
-   b.textContent=p.state==='ready'?'Payer '+htg(active.total_minor)+' avec '+walletName(choice):'Rouvrir le même paiement '+walletName(choice);
+   setWalletLabel(b,p.state==='ready'?'Payer '+htg(active.total_minor)+' avec '+walletName(choice):'Rouvrir le même paiement '+walletName(choice));
    b.hidden=!choices.includes(choice);
   }
   walletNote.textContent=p.state==='ready'?'Vérifie le montant avant de payer.':'Paiement en attente. Ne lance pas une deuxième tentative.';
@@ -94,7 +95,7 @@ async function walletAction(id,operation,method){
    if(u.protocol!=='https:'||u.port||u.username||u.password||!allowed)throw Error('invalid_provider_url');
    try{localStorage.setItem('anba-a4-moncash-return:'+user.id,JSON.stringify({id,at:Date.now()}))}catch{}
    const target=walletButton(p.method);
-   target.textContent='Ouverture de '+name+'…';
+   setWalletLabel(target,'Ouverture de '+name+'…');
    walletNote.textContent='Redirection vers la page officielle '+name+'…';
    location.assign(u.href);
    leavingToPay=true;
