@@ -1,0 +1,11 @@
+:root{font:16px/1.55 system-ui,sans-serif;color:#16243a;background:#f4f6fa}
+body{margin:0} main{max-width:36rem;margin:clamp(2rem,9vw,6rem) auto;padding:0 1rem}
+.back{display:inline-block;margin-bottom:1rem;color:#16457e}
+.card{border:1px solid #dce3ee;border-radius:1.35rem;background:white;padding:clamp(1.25rem,5vw,2.5rem);box-shadow:0 .8rem 3rem #16243a0b}
+.badge{font-size:.85rem;color:#375271;font-weight:650;margin:0}
+h1{font-size:clamp(1.7rem,6vw,2.6rem);line-height:1.1;margin:.7rem 0;letter-spacing:-.03em}
+.choices{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem}.choices button{flex:1 1 9rem}
+button,.action{box-sizing:border-box;font:inherit;font-weight:650;border:1px solid transparent;border-radius:.75rem;min-height:2.75rem;padding:.65rem 1rem;background:#124fa5;color:#fff;cursor:pointer}
+.action{display:inline-block;text-align:center;text-decoration:none;margin-bottom:.6rem}
+.status{background:#ebf3ff;color:#174780}.action[hidden],button[hidden]{display:none}
+button:disabled{opacity:.55;cursor:wait} :focus-visible{outline:3px solid #1565d7;outline-offset:3px}
