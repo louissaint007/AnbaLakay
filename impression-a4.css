@@ -65,3 +65,25 @@ body:has(.a4-shell){background:#fafbfc}
 .a4-shell .a4-pay :is(#a4-wallet,#a4-natcash):active:not(:disabled){transform:scale(.98)}
 @media(max-width:650px){.a4-shell .a4-pay{gap:.55rem;padding:.7rem}.a4-shell .a4-pay #a4-check{margin:0}}
 @media(prefers-reduced-motion:reduce){.a4-shell .a4-pay :is(#a4-wallet,#a4-natcash){transition:none}.a4-shell .a4-pay :is(#a4-wallet,#a4-natcash):is(:hover,:active):not(:disabled){transform:none}}
+
+/* Provider artwork identifies the option; AnbaLakay remains the checkout surface. */
+.a4-shell .a4-pay :is(#a4-wallet,#a4-natcash){
+ display:inline-grid;position:relative;grid-template-rows:3.2rem auto;align-items:center;justify-items:center;align-content:center;gap:.38rem;
+ flex:0 1 12.4rem;width:min(100%,12.4rem);min-width:0;min-height:6.2rem;padding:.55rem .56rem .62rem;border-radius:1.05rem;
+ --wallet-fill:#fff;--wallet-low:#f7f9fc;--wallet-fg:#22334a;--wallet-shadow:rgba(29,46,73,.10);
+}
+.a4-shell .a4-pay #a4-natcash{--wallet-fill:#fffdf9;--wallet-low:#fff7ea;--wallet-fg:#382c1a;--wallet-shadow:rgba(156,93,20,.14)}
+.a4-shell .a4-pay .a4-wallet-brand{width:min(100%,9.65rem);height:3.2rem;object-fit:contain;display:block}
+.a4-shell .a4-pay #a4-natcash .a4-wallet-brand{border-radius:1rem}
+.a4-shell .a4-pay .a4-wallet-caption{font-size:.79rem;font-weight:750;line-height:1.22;text-align:center}
+.a4-shell .a4-pay :is(#a4-wallet,#a4-natcash)[hidden]{display:none}
+.a4-shell .a4-pay :is(#a4-wallet,#a4-natcash)[aria-busy="true"] .a4-wallet-brand{visibility:hidden}
+.a4-shell .a4-pay :is(#a4-wallet,#a4-natcash)[aria-busy="true"]::before{
+ position:absolute;top:1.7rem;left:calc(50% - .56rem);width:1.12rem;height:1.12rem;color:var(--wallet-fg)
+}
+@media(max-width:650px){
+ .a4-shell .a4-pay :is(#a4-wallet,#a4-natcash){flex-basis:calc(50% - .3rem);width:calc(50% - .3rem)}
+ .a4-shell .a4-pay:not(:has(#a4-natcash:not([hidden]))) #a4-wallet,
+ .a4-shell .a4-pay:not(:has(#a4-wallet:not([hidden]))) #a4-natcash{flex-basis:min(100%,12.4rem);width:min(100%,12.4rem)}
+}
+@media(max-width:340px){.a4-shell .a4-pay :is(#a4-wallet,#a4-natcash){flex-basis:100%;width:100%}}
