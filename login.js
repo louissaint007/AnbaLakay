@@ -12,7 +12,7 @@ function showTab(signup){clearLoginPasswordError();tabLogin.setAttribute('aria-s
 tabLogin.addEventListener('click',()=>showTab(false));tabSignup.addEventListener('click',()=>showTab(true));
 document.querySelector('.tabs').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const signup=event.key==='End'||(event.key!=='Home'&&event.target===tabLogin);showTab(signup);(signup?tabSignup:tabLogin).focus()});
 const requested=new URLSearchParams(location.search).get('retour');
-const fixed={boutique:'index.html',commandes:'client.html',vendeur:'partner.html#commandes-entreprise',gestion:'espaces.html'};
+const fixed={boutique:'index.html',commandes:'client.html',assistance:'client.html?assistance=1',vendeur:'partner.html#commandes-entreprise',gestion:'espaces.html'};
 const returnPoint=new URLSearchParams(location.search).get('point');
 if(requested==='retrait'&&/^[A-F0-9]{8}$/.test(returnPoint||''))fixed.retrait='retrait.html?point='+returnPoint;
 const callback=new URL('connexion.html',location.href);
@@ -24,7 +24,7 @@ async function route(user){
  ]);
  if(admin.error||partner.error){message.textContent='Impossible de vérifier votre compte. Réessayez.';return}
  const seller=Array.isArray(partner.data)&&partner.data.length>0;
- const allowed=(requested==='retrait'&&Object.hasOwn(fixed,'retrait'))||requested==='boutique'||requested==='commandes'||(requested==='vendeur'&&seller)||(requested==='gestion'&&admin.data);
+ const allowed=(requested==='retrait'&&Object.hasOwn(fixed,'retrait'))||requested==='boutique'||requested==='commandes'||requested==='assistance'||(requested==='vendeur'&&seller)||(requested==='gestion'&&admin.data);
  location.replace(allowed?fixed[requested]:seller?fixed.vendeur:admin.data?fixed.gestion:fixed.boutique);
 }
 const form=document.querySelector('#login-form');form.addEventListener('submit',async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;message.textContent='Envoi du lien…';try{const {error}=await client.auth.signInWithOtp({email:document.querySelector('#email').value.trim(),options:{shouldCreateUser:false,emailRedirectTo:callback.href}});if(error)throw error;message.textContent='Si le compte existe, un lien de connexion a été envoyé. Consultez votre messagerie.'}catch{message.textContent='Le lien n’a pas pu être envoyé. Vérifiez votre adresse et réessayez.'}finally{btn.disabled=false}});
