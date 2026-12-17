@@ -11,3 +11,41 @@
  .console-partner .top .workspace-context{display:none}
  .console-partner .top .partner-order-header{order:4;flex:0 0 100%;width:100%;min-width:0;border-top:1px solid #e3e8ee}
 }
+
+/* Print workbench: show the complete artwork, never a cropped approximation. */
+#seller-direct-orders .direct-list{display:grid;gap:.875rem;margin:0 0 1rem}
+#seller-direct-orders .direct-message{margin:.6rem 0;color:#41566e}
+#seller-direct-orders .direct-refresh{min-height:44px;padding:.4rem .7rem}
+.console-partner .partner-work #seller-direct-orders .seller-print-order{
+ display:grid;grid-template-columns:minmax(124px,155px) minmax(0,1fr);align-items:start;gap:1rem;
+ padding:1rem;border:1px solid #dce5ef;border-radius:18px;background:#fff;min-width:0;overflow-wrap:anywhere
+}
+.seller-print{margin:0;min-width:0}
+.seller-print-frame{display:grid;place-items:center;aspect-ratio:1;background:#edf2f8;border-radius:12px;padding:.65rem;text-align:center;overflow:hidden}
+.seller-print-frame p,.seller-print figcaption{font-size:.75rem;color:#43576b}
+.seller-print figcaption{margin-top:.35rem;line-height:1.4}
+.seller-print-frame a{display:grid;place-items:center;width:100%;height:100%;min-height:0;border-radius:6px}
+.seller-print-frame img{width:100%;height:100%;min-height:0;object-fit:contain}
+.console-partner .seller-print-order .direct-heading{flex-wrap:wrap;gap:.25rem .75rem}
+.console-partner .seller-print-order .direct-heading strong{font-size:1rem}
+.console-partner .seller-print-order p.direct-state{display:table;border-radius:999px;background:#eaf2fd;padding:.28rem .6rem;margin:.5rem 0;font-size:.78rem}
+.console-partner .seller-print-order p.direct-state-paid{background:#e5f5eb;color:#155a36}
+.seller-print-order .seller-print-instructions{background:#f2f5f9;padding:.55rem .7rem;border-radius:8px;white-space:pre-wrap}
+.seller-print-instructions strong{display:block;margin-bottom:.25rem}
+.seller-print-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.65rem 0 0}
+.console-partner #seller-direct-orders .seller-print-actions :is(.row-button,.button){margin:0;min-height:44px;padding:.55rem .75rem}
+.console-partner .partner-work #seller-direct-orders .direct-refusal{margin:.55rem 0 0;padding-top:0}
+#seller-direct-orders .direct-refusal summary{min-height:44px;color:#45596e}
+#seller-direct-orders .direct-refusal[open] form{margin:0}
+#seller-direct-orders :is(a,button,summary):focus-visible{outline:2px solid #0066cc;outline-offset:2px}
+@media(max-width:520px){
+ .console-partner .partner-work #seller-direct-orders .seller-print-order{grid-template-columns:minmax(0,1fr);padding:.9rem}
+ .seller-print-frame{aspect-ratio:auto;height:clamp(132px,48vw,200px)}
+ .seller-print-actions .button{flex-basis:100%}
+}
+.console-partner .partner-work{max-width:960px}
+.console-partner .partner-work .quick-actions{margin-bottom:.6rem}
+.console-partner .partner-work #seller-direct-orders{background:transparent}
+.console-partner #seller-direct-orders .seller-print-actions .row-button{display:inline-flex;align-items:center;justify-content:center;background:#eef4fb;border-radius:10px;font-weight:650}
+.console-partner #seller-direct-orders .seller-print-actions .row-button:hover{background:#e2eefb}
+@media(max-width:520px){.console-partner .partner-work .page-head p{max-width:34ch}}

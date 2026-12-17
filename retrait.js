@@ -7,7 +7,8 @@ if(role==='seller'){back.href='partner.html#commandes-entreprise';back.textConte
 if(role==='admin'){back.href='espaces.html';back.textContent='Administration';}
 const root=document.querySelector('#pickup'),status=document.querySelector('#pickup-status');
 let filter=(role==='buyer'?params.get('point')?.toUpperCase():null)||null;
-let busy=false,signature='',pointGps=null;
+const requestedOrder=role==='admin'?null:params.get('commande');
+let busy=false,signature='',pointGps=null,jumped=false;
 const el=(tag,value)=>{const node=document.createElement(tag);if(value!=null)node.textContent=value;return node;};
 const say=value=>status.textContent=value;
 const link=(name,href)=>{const a=el('a',name);a.href=href;return a;};
@@ -97,9 +98,13 @@ function draw(data){
  root.append(top);
  if(!data.orders?.length)root.append(el('p',filter?'Aucune commande à sélectionner.':'Aucune commande de retrait à afficher.'));
  for(const order of data.orders||[])drawOrder(order,data);
+ if(requestedOrder&&!jumped){
+  const selected=Array.from(root.querySelectorAll('[data-pickup-order]')).find(x=>x.dataset.pickupOrder===requestedOrder);
+  if(selected){jumped=true;selected.focus({preventScroll:true});selected.scrollIntoView({block:'start'});}
+ }
 }
 function drawOrder(o,data){
- const article=el('article');article.append(el('h2',o.product_name+' · '+o.quantity),el('p','Référence : '+o.order_id));
+ const article=el('article');article.dataset.pickupOrder=o.order_id;article.tabIndex=-1;article.append(el('h2',o.product_name+' · '+o.quantity),el('p','Référence : '+o.order_id));
  if(o.shop_name)article.append(el('p',o.shop_name));
  const state=el('p',o.cancelled?'Commande annulée':o.confirmed?(o.automatic?'Retrait confirmé automatiquement':'Retrait confirmé'):o.seller_at?'Remise par le vendeur, en attente de confirmation':o.buyer_at?'Réception déclarée, remise à confirmer':o.arrived_at?'Acheteur arrivé':o.ready_at?'Prête pour le retrait':'En préparation');state.className='pickup-state';article.append(state);
  if(o.buyer_name)article.append(el('p','Acheteur : '+o.buyer_name));
