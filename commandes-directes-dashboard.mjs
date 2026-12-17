@@ -1,4 +1,6 @@
+const waiting=x=>['awaiting_partner','paid_awaiting_partner'].includes(x);
 const status={
+ paid_awaiting_partner:'Payée · Attente de votre réponse', awaiting_payment:'En attente du paiement',
  awaiting_partner:'Attente de votre réponse',ready_to_pay:'Acceptée, en attente du paiement',paid:'Paiement confirmé',unavailable:'Refusée'
 };
 export function renderDirectOrders({client,out,role='seller',doc=document,onCount}){
@@ -13,7 +15,7 @@ export function renderDirectOrders({client,out,role='seller',doc=document,onCoun
   try{
    const {data,error}=await client.rpc('anbalakay_a4_seller_orders');
    if(error||!Array.isArray(data))throw Error('load');
-   onCount?.(data.filter(x=>x.state==='awaiting_partner').length);
+   onCount?.(data.filter(x=>waiting(x.state)).length);
    list.replaceChildren();
    for(const order of data){
     const row=tag('div');row.className='row direct-order';
@@ -42,7 +44,7 @@ export function renderDirectOrders({client,out,role='seller',doc=document,onCoun
     if(role==='seller'&&['ready_to_pay','paid'].includes(order.state)){
      const chat=tag('a','Messages');chat.className='row-button';chat.href='messages-commande.html?role=seller&commande='+encodeURIComponent(order.order_id);body.append(chat);
     }
-    if(!['seller','admin'].includes(role)||order.state!=='awaiting_partner')continue;
+    if(!['seller','admin'].includes(role)||!waiting(order.state))continue;
     const accept=tag('button',role==='admin'?'Accepter pour l’imprimerie':'Accepter la commande');accept.type='button';accept.className=role==='admin'?'button':'button secondary';body.append(accept);
     const form=tag('form');const label=tag('label','Motif du refus');const reason=tag('textarea');reason.required=true;reason.maxLength=500;reason.rows=2;label.append(reason);form.append(label);
     const reject=tag('button',role==='admin'?'Refuser pour l’imprimerie':'Refuser la commande');reject.type='submit';reject.className='button secondary';form.append(reject);if(role==='admin'){const disclosure=tag('details');disclosure.className='direct-refusal';disclosure.append(tag('summary','Refuser la commande'),form);body.append(disclosure);}else body.append(form);
@@ -51,7 +53,7 @@ export function renderDirectOrders({client,out,role='seller',doc=document,onCoun
      accept.disabled=reject.disabled=true;
      try{
       const {data,error}=await client.rpc('anbalakay_a4_decide',{p_order_id:order.order_id,p_accept,p_reason});
-      if(error||data?.order_id!==order.order_id||!(p_accept?data.state==='ready_to_pay':['awaiting_partner','unavailable'].includes(data.state)))throw Error('decision');
+      if(error||data?.order_id!==order.order_id||!(p_accept?['ready_to_pay','paid'].includes(data.state):['awaiting_partner','paid_awaiting_partner','unavailable'].includes(data.state)))throw Error('decision');
       await load();
      }catch{message.textContent='Décision non confirmée. Actualisez les commandes avant de réessayer.';}
      finally{accept.disabled=reject.disabled=false;}

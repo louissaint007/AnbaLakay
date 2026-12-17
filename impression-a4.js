@@ -10,6 +10,9 @@ const mime=['image/jpeg','image/png','image/webp'];
 const zoneList=['Lalue','Delmas','Pétion-Ville','Port-au-Prince'];
 const ids=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const labels={
+ payment_failed:'Paiement non abouti. Vérifiez votre compte MonCash avant toute nouvelle commande.',
+ awaiting_payment:'Commande enregistrée. Vous pouvez maintenant payer par MonCash.',
+ paid_awaiting_partner:'Paiement reçu. L’imprimerie doit encore confirmer la prise en charge.',
  awaiting_partner:'Commande reçue. Vous pourrez payer une fois qu’elle l’aura acceptée.',
  ready_to_pay:'L’imprimerie a accepté votre commande.',
  unavailable:'Cette commande ne peut pas être traitée pour le moment.',
@@ -35,30 +38,32 @@ function validateInfo(x){
 function validOrder(x){
  return ids.test(x?.order_id||'')&&Object.hasOwn(labels,x.state)&&x.currency==='HTG'&&Number.isSafeInteger(x.total_minor)&&x.total_minor>=0;
 }
+const canPay=x=>(x?.state==='awaiting_payment'&&x.prepay_enabled===true)||(x?.state==='ready_to_pay'&&x.wallet_enabled===true);
 let paymentBusy=false;
 const walletNote=$('a4-wallet-note'), providerLink=$('a4-provider-link');
 function clearPayment(){wallet.hidden=true;wallet.disabled=false;providerLink.hidden=true;providerLink.removeAttribute('href');}
 function show(x,focus=false){
  if(!validOrder(x))throw Error('invalid_order');
  const changed=active?.order_id!==x.order_id;
- if(changed||x.state!=='ready_to_pay')clearPayment();
+ if(changed||!canPay(x))clearPayment();
  active=x;set(activeKey,{owner:user.id,id:x.order_id});panel.hidden=true;result.hidden=false;
  $('a4-order-total').textContent=htg(x.total_minor);$('a4-order-state').textContent=labels[x.state];
- const allowed=x.state==='ready_to_pay'&&x.wallet_enabled===true;
+ const allowed=canPay(x);
  walletNote.textContent=allowed?'Vérification de MonCash…':x.state==='ready_to_pay'?'Le paiement en ligne n’est pas disponible pour cette commande.':'';
  if(allowed)void walletAction(x.order_id,'status');
  if(focus)$('a4-result-title').focus();
 }
 async function walletAction(id,operation){
- if(paymentBusy||active?.order_id!==id||active?.state!=='ready_to_pay'||active.wallet_enabled!==true)return;
+ if(paymentBusy||active?.order_id!==id||!canPay(active))return;
  paymentBusy=true;wallet.disabled=true;
  try{
   const {data}=await c.auth.getSession();if(!data?.session?.access_token)throw Error('sign_in');
-  const r=await fetch('/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({operation,confirm:operation==='start'})});
+  const prepay=active.state==='awaiting_payment';
+  const r=await fetch(prepay?'/api/a4-prepay':'/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({operation,confirm:operation==='start',...(prepay?{order_id:id}:{})})});
   const p=await r.json();if(!r.ok)throw Error(p.error||'unavailable');
   if(active?.order_id!==id)return;
   if(p.order_id!==id||p.mode!=='live'||p.method!=='moncash'||Math.round(Number(p.amount)*100)!==active.total_minor||p.currency!=='HTG')throw Error('mismatch');
-  if(p.state==='completed'){clearPayment();active.state='paid';$('a4-order-state').textContent=labels.paid;walletNote.textContent='';void historyList();return;}
+  if(p.state==='completed'){clearPayment();active.state=prepay?'paid_awaiting_partner':'paid';$('a4-order-state').textContent=labels[active.state];walletNote.textContent='';void historyList();return;}
   if(p.state==='failed'){clearPayment();walletNote.textContent='MonCash n’a pas confirmé ce paiement. Ne paie pas de nouveau avant vérification.';return;}
   if(p.state==='creating'){wallet.hidden=true;walletNote.textContent='Un paiement est déjà en cours de préparation. Vérifie le statut avant de recommencer.';return;}
   if(!['ready','pending','processing'].includes(p.state))throw Error('mismatch');
@@ -93,7 +98,7 @@ async function historyList(openReady=false){
   b.textContent=date+htg(x.total_minor)+' · '+labels[x.state];b.onclick=()=>{show(x,true);void refresh()};li.append(b);return li;
  }));
  $('a4-history').hidden=false;
- if(openReady&&!active){const ready=data.find(x=>validOrder(x)&&x.state==='ready_to_pay'&&x.wallet_enabled===true);if(ready)show(ready);}
+ if(openReady&&!active){const ready=data.find(x=>validOrder(x)&&canPay(x));if(ready)show(ready);}
 }
 async function refresh(){
  if(!active||busy)return;
@@ -132,7 +137,7 @@ function renderPending(){
  form.elements.upload.disabled=locked;form.elements.quantity.disabled=locked;form.elements.instructions.disabled=locked;form.elements.zone.disabled=locked;
  $('a4-file-help').textContent=locked?'Fichier joint. La tentative précédente sera reprise sans recréer la commande.':'Une image JPG, PNG ou WebP de 5 Mo maximum. Votre fichier reste privé.';
  if(pending){form.elements.quantity.value=pending.quantity;form.elements.instructions.value=pending.instructions;form.elements.zone.value=pending.zone}
- submit.textContent=locked?'Vérifier et reprendre l’envoi':'Envoyer à l’imprimerie';compute();
+ submit.textContent=locked?'Vérifier et reprendre l’envoi':info?.prepay_available?'Continuer vers le paiement':'Envoyer à l’imprimerie';compute();
 }
 function clearPreview(){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;$('a4-preview-img').removeAttribute('src');$('a4-file-preview').hidden=true;}
 form.elements.upload.addEventListener('change',()=>{
@@ -195,7 +200,9 @@ async function init(){
   if(user){$('a4-profile').hidden=false;void mountProfileAvatar(c,user);}
   const {data,error}=await c.rpc('anbalakay_a4_checkout_info');
   if(!error&&validateInfo(data)){
-   info=data;$('a4-title').textContent=info.product.name||'Impression A4';$('a4-unit').textContent=htg(info.product.unit_price_minor);$('a4-min').textContent=htg(info.product.minimum_minor);
+   info=data;
+   if(info.prepay_available){$('a4-intro').textContent='Ajoutez votre image et choisissez le nombre de copies. Payez ensuite par MonCash, sans attendre l’imprimerie.';$('a4-pay-guidance').textContent='Vous confirmerez le paiement sur la page MonCash.';}
+   $('a4-title').textContent=info.product.name||'Impression A4';$('a4-unit').textContent=htg(info.product.unit_price_minor);$('a4-min').textContent=htg(info.product.minimum_minor);
   }
   if(!user){
    login.hidden=!info&&data?.sign_in_required!==true;msg.textContent=!login.hidden?'Connectez-vous pour envoyer votre commande et consulter son statut.':'L’impression A4 en ligne n’est pas disponible pour le moment.';return

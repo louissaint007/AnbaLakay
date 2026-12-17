@@ -1,0 +1,83 @@
+const {PGlite}=require('@electric-sql/pglite');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-000000000002',
+ s='a0000000-0000-4000-8000-000000000003', t='a0000000-0000-4000-8000-000000000004',
+ admin='a0000000-0000-4000-8000-000000000005', p='b0000000-0000-4000-8000-000000000001',
+ q='b0000000-0000-4000-8000-000000000002', offer='29af911d-cc63-4dbe-a09a-83c98e62e88d';
+(async()=>{
+ const db=new PGlite();
+ await db.exec(`create role anon; create role authenticated; create role service_role; create schema private; create schema auth; create schema storage;
+ grant usage on schema private to authenticated;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+ create table auth.users(id uuid primary key);
+ create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, metadata jsonb);
+ create table public.anbalakay_products(id uuid primary key,partner_id uuid, name text,price_htg numeric(12,2),is_published bool,is_example bool,service_type text,min_quantity integer);
+ create table public.anbalakay_admins(user_id uuid);
+ create table public.anbalakay_partner_members(user_id uuid,partner_id uuid);
+ create table public.anbalakay_partners(id uuid primary key,name text,active bool);
+ create table public.anbalakay_services(slug text,active bool);
+ create table public.anbalakay_quotes(id uuid primary key default gen_random_uuid(),user_id uuid,product_id uuid,quantity int check(quantity between 1 and 100000),
+ zone text,details text,status text,quoted_price numeric,quoted_product_price numeric,quoted_delivery_fee numeric,fulfilment text);
+ create table public.anbalakay_quote_artworks(quote_id uuid primary key references public.anbalakay_quotes(id),user_id uuid,storage_path text unique);
+ create table public.anbalakay_orders(id uuid primary key default gen_random_uuid(),quote_id uuid references public.anbalakay_quotes(id),user_id uuid,partner_id uuid,product_name text,
+ quantity int,details text,zone text,amount_htg numeric(12,2),status text default 'a_confirmer',payment_status text default 'non_paye',created_at timestamptz default now());
+ create table public.anbalakay_wallet_live_pilot(order_id uuid,owner_id uuid,state text,transaction_id text);
+ insert into auth.users values('${a}'),('${b}'),('${s}'),('${t}'),('${admin}');
+ insert into public.anbalakay_admins values('${admin}');
+ insert into public.anbalakay_partners values('${p}','First shop',true),('${q}','Backup shop',true);
+ insert into public.anbalakay_partner_members values('${s}','${p}'),('${t}','${q}');
+ insert into public.anbalakay_services values('impression',true);
+ insert into public.anbalakay_products values('${offer}','${p}','Copie A4',25,true,false,'impression',1);`);
+ await db.exec(readFileSync('supabase/migrations/20261214175500_anbalakay_a4_direct_orders.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261214180000_anbalakay_a4_no_legacy_quote.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261217021000_freda_live_a4_pilot.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261217034400_freda_ussd_pilot.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261217074500_anbalakay_a4_tranzak_prepay.sql','utf8'));
+ const file=(owner,i)=>owner+'/f0000000-0000-4000-8000-'+String(i).padStart(12,'0')+'.png';
+ const id=(i)=>'aa000000-0000-4000-8000-'+String(i).padStart(12,'0');
+ for(const [u,i] of [[a,1],[a,2],[a,3],[b,2],[b,3],[b,4]]) await db.query("insert into storage.objects(bucket_id,name,metadata) values('anbalakay-quote-artwork',$1,'{\"size\": 150, \"mimetype\": \"image/png\"}')",[file(u,i)]);
+ const login=async u=>{await db.exec('reset role');await db.query("select set_config('test.uid',$1,false)",[u??'']); if(u!==undefined) await db.exec(u?'set role authenticated':'set role anon');};
+ const rpc=async(name,args=[])=> (await db.query('select public.anbalakay_a4_'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as data',args)).rows[0].data;
+ const place=(u,qty,i,path=file(u,i))=>rpc('place_order',[qty,'Sans rognage',path,id(i),'Delmas']);
+ await login();await db.exec("update private.anbalakay_a4_configuration set enabled=true,pilot_user='"+a+"'");
+ await login(a);
+ const old=await place(a,1,1);assert.equal(old.state,'awaiting_partner');assert.equal(old.prepay_enabled,false);
+ await login();await db.exec("update private.anbalakay_a4_configuration set prepay_enabled=true; insert into private.anbalakay_a4_routes values('Delmas','"+q+"',1)");
+ await login(a);const x=await place(a,2,2), y=await place(a,2,3);
+ for(const o of [x,y]){assert.equal(o.state,'awaiting_payment');assert.equal(o.prepay_enabled,true);assert.equal(o.total_minor,5000);}
+ assert.notEqual(x.order_id,y.order_id);assert.equal((await place(a,2,2)).order_id,x.order_id);
+ assert.equal(await rpc('admin_refunds'),null);
+ await assert.rejects(()=>rpc('prepay_session',[a,x.order_id,'claim']),/permission denied/);
+ await login(b);assert.equal(await rpc('order_status',[x.order_id]),null);
+ await login(s);assert.deepEqual((await rpc('seller_orders')).map(o=>o.order_id),[old.order_id]);
+ await assert.rejects(()=>rpc('decide',[x.order_id,true,null]),/traitée/);
+ await login();await db.exec('set role service_role');
+ const call=(buyer,order,...args)=>rpc('prepay_session',[buyer,order,...args]);
+ assert.equal(await call(b,x.order_id,'claim'),null);assert.equal(await call(a,old.order_id,'claim'),null);
+ const ref=o=>'ANBA-A4-'+o.order_id;
+ const claims=await Promise.all([call(a,x.order_id,'claim'),call(a,x.order_id,'claim')]);
+ assert.equal(claims.filter(o=>o.claimed).length,1);assert.equal(claims[0].amount,50);
+ await assert.rejects(()=>call(a,x.order_id,'observe','123451','completed',25,ref(x)),/incohérente/);
+ await assert.rejects(()=>call(a,x.order_id,'observe','123451','completed',50,ref(y)),/incohérente/);
+ await call(a,x.order_id,'observe','123451','pending',50,ref(x),'https://moncashbutton.digicelgroup.com/test');
+ await call(a,x.order_id,'observe','123451','completed',50,ref(x));
+ await call(a,y.order_id,'claim');await call(a,y.order_id,'observe','123452','completed',50,ref(y));
+ await login(a);assert.equal((await rpc('order_status',[x.order_id])).state,'paid_awaiting_partner');
+ await login();await assert.rejects(()=>db.query("update public.anbalakay_orders set status='pret' where id=$1",[x.order_id]),/acceptation/);
+ await login(s);assert.equal((await rpc('decide',[x.order_id,false,'Machine en panne'])).state,'paid_awaiting_partner');
+ assert.equal((await rpc('decide',[y.order_id,true,null])).state,'paid');
+ await login(t);const r=await rpc('decide',[x.order_id,false,'Papier indisponible']);
+ assert.equal(r.state,'unavailable');assert.equal(JSON.stringify(r).includes('refund'),false);
+ assert.equal(await rpc('admin_refunds'),null);assert.equal(await rpc('admin_record_refund',[x.order_id,'DEMO-1']),false);
+ await login(a);const buyerView=await rpc('order_status',[x.order_id]);
+ assert.equal(buyerView.state,'unavailable');assert.equal(JSON.stringify(buyerView).includes('refund'),false);
+ await login(admin);let rr=await rpc('admin_refunds');assert.equal(rr.length,1);assert.equal(rr[0].order_id,x.order_id);assert.equal(rr[0].amount,50);
+ assert.equal(await rpc('admin_record_refund',[x.order_id,'DEMO-1']),true);
+ assert.equal(await rpc('admin_record_refund',[x.order_id,'DEMO-2']),false);
+ assert.equal((await rpc('admin_refunds'))[0].refund_reference,'DEMO-1');
+ assert.equal((await rpc('order_status',[x.order_id])),null);
+ await login();assert.deepEqual((await db.query("select state,count(*)::int from private.anbalakay_a4_prepay group by state")).rows,[{state:'completed',count:2}]);
+ await db.close();
+ console.log('PASS : deux commandes identiques, paiement avant boutique, verrouillage concurrent, refus, reroutage, remboursement admin seulement.');
+})().catch(e=>{console.error(e);process.exit(1)});

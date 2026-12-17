@@ -1,4 +1,5 @@
-import {renderDirectOrders} from './commandes-directes-dashboard.mjs?v=studio-1';
+import {renderDirectOrders} from './commandes-directes-dashboard.mjs?v=tranzak-prepay-1';
+import {mountRefunds} from './admin-a4-refunds.mjs?v=1';
 
 const names={a_confirmer:'À confirmer',en_preparation:'En préparation',pret:'Prêt au retrait',remis:'Remis',annule:'Annulé'};
 const currency=new Intl.NumberFormat('fr-HT',{style:'currency',currency:'HTG'});
@@ -7,6 +8,8 @@ const date=new Intl.DateTimeFormat('fr-HT',{dateStyle:'medium',timeZone:'America
 export function mountOrderBoard({client,out,legacy}){
  void renderDirectOrders({client,out,role:'admin'});
  void renderLegacy(client,legacy);
+ const refunds=document.createElement('section');refunds.className='order-board';refunds.hidden=true;
+ out.closest('.order-board').after(refunds);void mountRefunds(client,refunds);
 }
 async function renderLegacy(client,out){
  const tag=(name,content)=>Object.assign(document.createElement(name),{textContent:content});

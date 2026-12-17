@@ -31,7 +31,7 @@ async function mountOrders(){
  if(!out||out.dataset.mounted)return;
  out.dataset.mounted='true';
  try{
-  const {mountOrderBoard}=await import('./admin-order-board.mjs?v=1');
+  const {mountOrderBoard}=await import('./admin-order-board.mjs?v=tranzak-prepay-1');
   if(out.isConnected)mountOrderBoard({client:window.anbaClient,out,legacy});
  }catch{
   if(!out.isConnected)return;
