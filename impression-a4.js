@@ -56,6 +56,11 @@ function show(x,focus=false){
 async function walletAction(id,operation){
  if(paymentBusy||active?.order_id!==id||!canPay(active))return;
  paymentBusy=true;wallet.disabled=true;
+ if(operation==='start'){
+  wallet.setAttribute('aria-busy','true');
+  wallet.textContent='Ouverture de MonCash…';
+  walletNote.textContent='Préparation du paiement en cours. Patiente un instant.';
+ }
  try{
   const {data}=await c.auth.getSession();if(!data?.session?.access_token)throw Error('sign_in');
   const prepay=active.state==='awaiting_payment';
@@ -79,7 +84,10 @@ async function walletAction(id,operation){
   }
  }catch(e){
   if(active?.order_id===id){wallet.hidden=true;walletNote.textContent=operation==='start'?'Impossible de confirmer l’ouverture du paiement. Vérifie le statut avant de réessayer.':'MonCash n’est pas disponible pour cette commande. Vérifie le statut dans un instant.';}
- }finally{paymentBusy=false;wallet.disabled=false;}
+ }finally{
+  paymentBusy=false;wallet.disabled=false;
+  if(operation==='start')wallet.removeAttribute('aria-busy');
+ }
 }
 providerLink.addEventListener('click',()=>{
  if(!active||!user)return;
