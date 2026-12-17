@@ -37,3 +37,6 @@ body:has(.a4-shell){background:#fafbfc}
 #a4-wallet[aria-busy="true"]::before{content:"";display:inline-block;box-sizing:border-box;width:1em;height:1em;flex:none;margin-inline-end:.55em;vertical-align:-.14em;border:.15em solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:a4-wallet-spin .75s linear infinite}
 @keyframes a4-wallet-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#a4-wallet[aria-busy="true"]::before{animation:none}}
+
+.a4-shell #a4-order-result.a4-order-paid{background:#eefaf1;border-color:#a2cdb0}
+.a4-order-paid #a4-order-state{color:#18562e;font-weight:650}

@@ -46,7 +46,7 @@ function show(x,focus=false){
  if(!validOrder(x))throw Error('invalid_order');
  const changed=active?.order_id!==x.order_id;
  if(changed||!canPay(x))clearPayment();
- active=x;set(activeKey,{owner:user.id,id:x.order_id});panel.hidden=true;result.hidden=false;
+ active=x;result.classList.toggle('a4-order-paid',['paid','paid_awaiting_partner'].includes(x.state));set(activeKey,{owner:user.id,id:x.order_id});panel.hidden=true;result.hidden=false;
  $('a4-order-total').textContent=htg(x.total_minor);$('a4-order-state').textContent=labels[x.state];
  const allowed=canPay(x);
  if(allowed)$('a4-order-state').textContent='Vérification du statut du paiement…';
@@ -69,7 +69,7 @@ async function walletAction(id,operation){
   const p=await r.json();if(!r.ok)throw Error(p.error||'unavailable');
   if(active?.order_id!==id)return;
   if(p.order_id!==id||p.mode!=='live'||p.method!=='moncash'||Math.round(Number(p.amount)*100)!==active.total_minor||p.currency!=='HTG')throw Error('mismatch');
-  if(p.state==='completed'){clearPayment();active.state=prepay?'paid_awaiting_partner':'paid';$('a4-order-state').textContent=labels[active.state];walletNote.textContent='';void historyList();return;}
+  if(p.state==='completed'){clearPayment();active.state=prepay?'paid_awaiting_partner':'paid';result.classList.add('a4-order-paid');$('a4-order-state').textContent=labels[active.state];walletNote.textContent='';void historyList();return;}
   if(p.state==='failed'){clearPayment();active.state='payment_failed';$('a4-order-state').textContent=labels.payment_failed;walletNote.textContent='';void historyList();return;}
   if(p.state==='creating'){clearPayment();$('a4-order-state').textContent='Paiement en préparation. Ne lance pas une autre tentative.';walletNote.textContent='';return;}
   if(!['ready','pending','processing'].includes(p.state))throw Error('mismatch');
@@ -194,7 +194,7 @@ $('a4-new').onclick=()=>{
  clearPayment();active=null;del(activeKey);
  const url=new URL(location.href);
  if(url.searchParams.has('commande')){url.searchParams.delete('commande');history.replaceState(null,'',url.href);}
- result.hidden=true;panel.hidden=false;
+ result.hidden=true;result.classList.remove('a4-order-paid');panel.hidden=false;
  if(!pending){form.reset();clearPreview();form.elements.quantity.value=Math.max(info.product.minimum_quantity||1,Math.ceil(info.product.minimum_minor/info.product.unit_price_minor));}
  msg.textContent='';renderPending();form.elements.upload.focus();
 };
