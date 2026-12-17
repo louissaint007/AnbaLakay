@@ -1,5 +1,5 @@
 import {mountProfileAvatar} from './profile-avatar.mjs?v=1';
-import {renderDirectOrders} from './commandes-directes-dashboard.mjs?v=studio-1';
+import {renderDirectOrders} from './commandes-directes-dashboard.mjs?v=tranzak-prepay-1';
 import {installVitrineAdmin} from './vitrine.mjs?v=studio-1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';
 const c=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY),feedback=document.querySelector('#feedback');let user=null;

@@ -35,11 +35,12 @@ async function reconcileMonCash(order,row){
   try{
    const {data}=await c.auth.getSession();
    const token=data?.session?.access_token;if(!token)throw Error('session');
-   const response=await fetch('/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({operation:'status'})});
+   const prepay=order.state==='awaiting_payment';
+   const response=await fetch(prepay?'/api/a4-prepay':'/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({operation:'status',...(prepay?{order_id:order.order_id}:{})})});
    const v=await response.json();
    if(!response.ok||v.order_id!==order.order_id||v.mode!=='live'||v.method!=='moncash'||v.currency!=='HTG'||Math.round(Number(v.amount)*100)!==order.total_minor)throw Error('evidence');
    if(v.state==='completed'){
-    const badge=row.querySelector('.account-badge');badge.textContent='Payée';badge.className='account-badge account-badge--success';
+    const badge=row.querySelector('.account-badge');badge.textContent=prepay?'Payée · en attente de l’imprimerie':'Payée';badge.className='account-badge account-badge--success';
     note.textContent='Paiement MonCash confirmé par AnbaLakay.';button.hidden=true;
     return;
    }
@@ -78,9 +79,9 @@ async function loadOrders(){
  const [records,direct]=await Promise.all([c.from('anbalakay_orders').select('id,quote_id,product_name,quantity,status,payment_status,pickup_address,amount_htg,created_at,is_direct_a4,anbalakay_quotes(quoted_product_price,quoted_delivery_fee,fulfilment),anbalakay_deliveries(destination,status)').eq('user_id',u.id).order('created_at',{ascending:false}).limit(100),c.rpc('anbalakay_a4_my_orders')]);
  const listed=Array.isArray(records.data)?records.data:[];
  const data=listed.filter(o=>!o.is_direct_a4), a4Fields=new Map(listed.filter(o=>o.is_direct_a4).map(o=>[o.id,o]));
- const states={awaiting_partner:"En attente de l’imprimerie",ready_to_pay:'À payer',paid:'Payée',unavailable:'Non disponible'};
+ const states={payment_failed:'Paiement non abouti',awaiting_payment:'À payer',paid_awaiting_partner:'Payée · en attente de l’imprimerie',awaiting_partner:"En attente de l’imprimerie",ready_to_pay:'À payer',paid:'Payée',unavailable:'Non disponible'};
  const a4=Array.isArray(direct.data)?direct.data.filter(o=>o&&Object.hasOwn(states,o.state)&&typeof o.order_id==='string'&&/^[0-9a-f-]{36}$/i.test(o.order_id)):[];
- attachOrderNavigation(c,'buyer',a4.filter(o=>o.state==='ready_to_pay').length+data.filter(o=>o.status==='pret').length);
+ attachOrderNavigation(c,'buyer',a4.filter(o=>['ready_to_pay','awaiting_payment'].includes(o.state)).length+data.filter(o=>o.status==='pret').length);
  const chatLink=id=>`<a class="account-inline-link" href="messages-commande.html?role=buyer&amp;commande=${encodeURIComponent(id)}">Messages</a>`;
  const visibleIds=new Set([...data.map(o=>o.id),...a4.map(o=>o.order_id)]);
  const directRows=a4.map(o=>{
@@ -100,7 +101,7 @@ if(monCashReturn){
   row.focus();row.scrollIntoView({block:'nearest'});
   const current=await c.rpc('anbalakay_a4_order_status',{p_order_id:id});
   const order=current.data;
-  if(!current.error&&order?.order_id===id&&order.state==='ready_to_pay'&&order.wallet_enabled===true&&order.currency==='HTG'&&Number.isSafeInteger(order.total_minor))await reconcileMonCash(order,row);
+  if(!current.error&&order?.order_id===id&&((order.state==='ready_to_pay'&&order.wallet_enabled===true)||(order.state==='awaiting_payment'&&order.prepay_enabled===true))&&order.currency==='HTG'&&Number.isSafeInteger(order.total_minor))await reconcileMonCash(order,row);
  }else{
   const note=document.createElement('p');note.setAttribute('role','status');
   note.textContent='Retrouvez votre commande ci-dessous pour vérifier son paiement. Ne payez pas une deuxième fois.';
