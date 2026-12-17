@@ -4,11 +4,11 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try{for(const width of [390,1280]){
   const page=await browser.newPage({viewport:{width,height:850}});
-  let placed=false,confirmed=false,releaseStart;const starts=[],errors=[];
+  let placed=false,confirmed=false,failedObserved=false,releaseStart;const starts=[],errors=[];
   const heldStart=new Promise(resolve=>{releaseStart=resolve});
   await page.emulateMedia({reducedMotion:width===390?'reduce':'no-preference'});
   page.on('pageerror',e=>errors.push(e.message));
-  const tx=()=>({order_id:order,total_minor:5000,currency:'HTG',state:confirmed?'paid_awaiting_partner':'awaiting_payment',prepay_enabled:!confirmed});
+  const tx=()=>({order_id:order,total_minor:5000,currency:'HTG',state:confirmed?(width===390?(failedObserved?'payment_failed':'awaiting_payment'):'paid_awaiting_partner'):'awaiting_payment',prepay_enabled:!confirmed||(width===390&&!failedObserved)});
   await page.exposeFunction('payRpc',async n=>{
    if(n==='anbalakay_a4_checkout_info')return {data:{enabled:true,prepay_available:true,product:{name:'Impression A4',unit_price_minor:2500,minimum_minor:2500,currency:'HTG'}}};
    if(n==='anbalakay_a4_place_order'){placed=true;return {data:tx()}}
@@ -24,8 +24,9 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
     const a=r.request().postDataJSON();
     assert.equal(a.order_id,order);
     if(a.operation==='start'){assert.equal(a.confirm,true);starts.push(a);await heldStart;}
+    if(confirmed&&width===390)failedObserved=true;
     return r.fulfill({json:{order_id:order,amount:50,currency:'HTG',method:'moncash',mode:'live',
-     state:confirmed?'completed':starts.length?'pending':'ready',...(a.operation==='start'?{payment_url:'https://moncashbutton.digicelgroup.com/test'}:{})}});
+     state:confirmed?(width===390?'failed':'completed'):starts.length?'pending':'ready',...(a.operation==='start'?{payment_url:'https://moncashbutton.digicelgroup.com/test'}:{})}});
    }
    const local=path.join(process.cwd(),u.pathname);
    return fs.existsSync(local)?r.fulfill({path:local}):r.fulfill({status:404,body:''});
@@ -48,8 +49,18 @@ const origin='http://localhost:26096',owner='a0000000-0000-4000-8000-00000000000
   releaseStart();
   await page.locator('#a4-provider-link').waitFor();assert.equal(starts.length,1);
   assert.equal(await page.locator('#a4-wallet').getAttribute('aria-busy'),null);
-  confirmed=true;await page.locator('#a4-check').click();
-  await page.locator('#a4-order-state').getByText(/Paiement reçu.*imprimerie/).waitFor();
+  await page.locator('#a4-order-state').getByText('Paiement MonCash en attente de confirmation.').waitFor();
+  if(width===390){
+   confirmed=true;
+   await page.locator('#a4-check').click();
+   await page.locator('#a4-order-state').getByText(/tentative MonCash a échoué/).waitFor();
+   assert.equal(await page.locator('#a4-wallet').isVisible(),false);
+   assert.equal(await page.locator('#a4-provider-link').isVisible(),false);
+  }else{
+   confirmed=true;await page.locator('#a4-check').click();
+   await page.locator('#a4-order-state').getByText(/Paiement reçu.*imprimerie/).waitFor();
+  }
+  assert.equal(starts.length,1);
   assert.equal(await page.getByText('À rembourser',{exact:true}).count(),0);
   assert.deepEqual(errors,[]);console.log(width+' px : paiement immédiat par commande, clic explicite et attente imprimerie.');
   await page.close();
