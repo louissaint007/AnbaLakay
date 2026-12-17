@@ -40,6 +40,9 @@ function validOrder(x){
 }
 const canPay=x=>(['awaiting_payment','payment_failed'].includes(x?.state)&&x.prepay_enabled===true)||(x?.state==='ready_to_pay'&&x.wallet_enabled===true);
 let paymentBusy=false,leavingToPay=false;
+const behavior=event=>document.dispatchEvent(new CustomEvent('anba-behavior',{detail:event}));
+const paymentViews=new WeakMap();
+function countPaymentView(state){const old=paymentViews.get(active);if(old===state)return;paymentViews.set(active,state);behavior(state==='completed'?'payment_paid_view':'payment_failed_view');}
 const walletNote=$('a4-wallet-note'), natcash=$('a4-natcash');
 const walletButton=method=>method==='natcash'?natcash:wallet, walletName=method=>method==='natcash'?'NatCash':'MonCash';
 function setWalletLabel(button,label){button.querySelector('.a4-wallet-caption').textContent=label;}
@@ -61,6 +64,7 @@ async function walletAction(id,operation,method){
  const pressed=walletButton(method);
  paymentBusy=true;wallet.disabled=true;natcash.disabled=true;
  if(operation==='start'){
+  behavior(method==='natcash'?'pay_natcash':'pay_moncash');
   pressed.setAttribute('aria-busy','true');
   setWalletLabel(pressed,'Ouverture de '+walletName(method)+'…');
   walletNote.textContent='Préparation du paiement en cours. Patiente un instant.';
@@ -72,12 +76,14 @@ async function walletAction(id,operation,method){
   const p=await r.json();if(!r.ok)throw Error(p.error||'unavailable');
   if(active?.order_id!==id)return;
   if(p.order_id!==id||p.mode!=='live'||!(prepay?['moncash','natcash']:['moncash']).includes(p.method)||(operation==='start'&&method&&p.method!==method)||Math.round(Number(p.amount)*100)!==active.total_minor||p.currency!=='HTG')throw Error('mismatch');
-  if(p.state==='completed'){clearPayment();active.state=prepay?'paid_awaiting_partner':'paid';result.classList.add('a4-order-paid');$('a4-order-state').textContent=labels[active.state];walletNote.textContent='';void historyList();return;}
+  if(p.state==='completed'){countPaymentView('completed');clearPayment();active.state=prepay?'paid_awaiting_partner':'paid';result.classList.add('a4-order-paid');$('a4-order-state').textContent=labels[active.state];walletNote.textContent='';void historyList();return;}
   const name=walletName(p.method);
+  if(p.state==='failed')countPaymentView('failed');
   if(!['failed','creating','ready','pending','processing'].includes(p.state))throw Error('mismatch');
   if(p.state==='failed'&&!prepay){clearPayment();$('a4-order-state').textContent='Le paiement a échoué.';walletNote.textContent='';return;}
   const choosing=['ready','failed'].includes(p.state);
   const noPortal=p.redirect_unavailable===true||p.redirect_available===false;
+  if(noPortal&&operation==='start')behavior('portal_error');
   $('a4-order-state').textContent=p.state==='ready'?labels.awaiting_payment:p.state==='failed'?labels.payment_failed:
    p.state==='creating'?'Ouverture du paiement non confirmée.':noPortal?'Le portail '+name+' n’a pas pu s’ouvrir.':'Paiement '+name+' non confirmé.';
   const choices=choosing?['moncash',...(prepay&&Array.isArray(p.available_methods)&&p.available_methods.includes('natcash')?['natcash']:[])]:[p.method];
@@ -101,6 +107,7 @@ async function walletAction(id,operation,method){
    const target=walletButton(p.method);
    setWalletLabel(target,'Ouverture de '+name+'…');
    walletNote.textContent='Redirection vers la page officielle '+name+'…';
+   behavior('portal_redirect');
    location.assign(u.href);
    leavingToPay=true;
   }
@@ -108,6 +115,7 @@ async function walletAction(id,operation,method){
   if(active?.order_id===id){
    clearPayment();
    const starting=operation==='start'&&['moncash','natcash'].includes(method)&&active.prepay_enabled===true;
+   if(starting)behavior('portal_error');
    $('a4-order-state').textContent=starting?'Le portail '+walletName(method)+' n’a pas pu s’ouvrir.':'Statut du paiement non confirmé.';
    walletNote.textContent=starting?'Réessayez sur cette commande. Le site vérifie la tentative existante avant d’en ouvrir une autre.':'Utilisez « Vérifier le statut » dans un instant.';
    if(starting){pressed.hidden=false;setWalletLabel(pressed,'Réessayer d’ouvrir '+walletName(method));}
@@ -182,7 +190,8 @@ form.elements.upload.addEventListener('change',()=>{
  clearPreview();
  const f=form.elements.upload.files[0];
  if(!f)return;
- if(!mime.includes(f.type)||f.size<=0||f.size>5*1024*1024){msg.textContent='Choisissez une image JPG, PNG ou WebP de 5 Mo maximum.';form.elements.upload.value='';return;}
+ if(!mime.includes(f.type)||f.size<=0||f.size>5*1024*1024){behavior('file_rejected');msg.textContent='Choisissez une image JPG, PNG ou WebP de 5 Mo maximum.';form.elements.upload.value='';return;}
+ behavior('file_ready');
  previewUrl=URL.createObjectURL(f);
  $('a4-preview-name').textContent=f.name;$('a4-preview-img').src=previewUrl;$('a4-file-preview').hidden=false;msg.textContent='';
 });
@@ -210,9 +219,11 @@ form.onsubmit=async e=>{
   msg.textContent='Envoi à l’imprimerie…';
   const {data,error}=await c.rpc('anbalakay_a4_place_order',{p_quantity:pending.quantity,p_instructions:pending.instructions,p_storage_path:pending.path,p_request_id:pending.id,p_zone:pending.zone});
   if(error||!validOrder(data))throw Error('order_uncertain');
+  behavior('order_saved');
   del(orderKey);pending=null;form.reset();clearPreview();msg.textContent='';show(data,true);void historyList();
  }catch(error){
   const code=error?.message;
+  behavior(['format','dimensions','png'].includes(code)?'file_rejected':'order_error');
   msg.textContent=code==='format'||code==='dimensions'||code==='png'?'Fichier invalide ou trop volumineux. Choisissez un JPG, PNG ou WebP de 5 Mo maximum.':code==='storage'?'Votre navigateur ne peut pas conserver la demande. Le fichier joint n’a pas été effacé.':code==='same_file'?'Sélectionnez le même fichier pour reprendre sans doublon.':code==='upload'?'L’envoi du fichier n’a pas été confirmé. Sélectionnez de nouveau le même fichier et réessayez.':'L’envoi de la commande n’a pas été confirmé. Reprenez la même demande : aucun paiement n’est déclenché.';
  }finally{busy=false;renderPending()}
 };

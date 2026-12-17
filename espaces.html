@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anbalakay — Espaces de travail</title><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="console-workspace.css?v=1"><link rel="stylesheet" href="console-entry.css?v=1"><link rel="stylesheet" href="pilotage-admin.css?v=3"><link rel="stylesheet" href="admin-order-board.css?v=1"></head><body class="auth-pending console-workspace console-overview">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anbalakay — Espaces de travail</title><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="console-workspace.css?v=1"><link rel="stylesheet" href="console-entry.css?v=1"><link rel="stylesheet" href="pilotage-admin.css?v=behavior-1"><link rel="stylesheet" href="admin-order-board.css?v=1"></head><body class="auth-pending console-workspace console-overview">
 
 <header class="top"><a class="brand" href="index.html"><span class="logo">a.</span><span>AnbaLakay</span></a><span class="workspace-context">Administration</span><div class="top-right"><a class="top-manage" href="gestion.html">Gestion</a><a class="top-store" href="index.html">Boutique</a><details class="account-menu"><summary aria-label="Ouvrir le menu du profil"><span class="account-avatar">A</span><span class="account-name">Mon compte</span><span class="account-chevron" aria-hidden="true"></span></summary><div class="account-popover"><div class="account-title">Mon compte <small>Administration</small></div><a href="profil.html">Mon profil et paramètres</a><button id="logout" type="button">Déconnexion</button></div></details></div></header>
 <div class="layout"><aside><div class="label">ESPACE ADMINISTRATION</div><h1>Pilotage</h1><p>Vos commandes, offres et entreprises.</p><div class="sidebar-label">NAVIGATION</div><nav id="side-nav" aria-label="Espaces de gestion"></nav></aside>
@@ -17,6 +17,13 @@
    </div>
    <div id="pilot-traffic-figure" aria-live="polite"><div data-pilot-chart="traffic"></div></div>
    <details data-pilot-traffic-details hidden><summary>Voir les chiffres par jour</summary><div class="pilot-table" tabindex="0" role="region" aria-label="Pages vues par jour"><table><thead><tr><th scope="col">Date</th><th scope="col">Boutique</th><th scope="col">A4</th></tr></thead><tbody data-pilot="traffic-days"></tbody></table></div></details>
+  </section>
+  <section class="pilot-block pilot-visual" aria-labelledby="pilot-behavior-title" data-pilot-behavior>
+   <header class="pilot-visual-head"><div><h3 id="pilot-behavior-title">Interactions et points de blocage</h3><p class="pilot-note">Activités agrégées des navigateurs qui ont choisi de les partager. Ni visiteurs uniques, ni taux de conversion.</p></div>
+    <div class="pilot-period" role="group" aria-label="Période des interactions"><button type="button" data-behavior-days="7" aria-pressed="false" aria-controls="pilot-behavior-chart">7 jours</button><button type="button" data-behavior-days="30" aria-pressed="true" aria-controls="pilot-behavior-chart">30 jours</button></div>
+   </header>
+   <p data-behavior-status role="status" class="pilot-chart-note">Chargement des compteurs…</p>
+   <div id="pilot-behavior-chart" data-behavior-chart></div>
   </section>
   <div class="pilot-block"><h3>Commandes reçues par les imprimeries</h3><p class="pilot-note">30 derniers jours · parcours A4 direct. Une commande réaffectée compte chez chaque imprimerie qui l’a reçue.</p>
    <div class="pilot-cards">
@@ -52,4 +59,4 @@
   </div>
  </div>
 </section><div id="main-content"></div></main></div>
-<dialog id="detail"><button class="close" aria-label="Fermer">×</button><div id="detail-content"></div></dialog><script src="supabase-config.js"></script><script type="module" src="admin-auth.js?v=photo-1"></script><script src="pilotage-admin.js?v=3"></script><script src="dashboard.js?v=tranzak-prepay-1"></script></body></html>
+<dialog id="detail"><button class="close" aria-label="Fermer">×</button><div id="detail-content"></div></dialog><script src="supabase-config.js"></script><script type="module" src="admin-auth.js?v=photo-1"></script><script src="pilotage-admin.js?v=behavior-1"></script><script src="dashboard.js?v=tranzak-prepay-1"></script></body></html>
