@@ -19,7 +19,7 @@ document.querySelector('#quote-form').onsubmit=async e=>{e.preventDefault();cons
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-accept]');if(!b)return;b.disabled=true;const {data,error}=await c.rpc('accept_anbalakay_quote',{quote_id:b.dataset.accept});if(error||!data){document.querySelector('#account-feedback').textContent='Le prix n’a pas pu être confirmé. Actualisez la page.';b.disabled=false;return}await load();await loadOrders();document.querySelector('#account-feedback').textContent='Prix confirmé. La commande a été créée, mais aucun paiement n’a été effectué.'});
 
 const returnQuery=new URLSearchParams(location.search);
-const monCashReturn=returnQuery.get('retour')==='moncash';
+const monCashReturn=['moncash','natcash'].includes(returnQuery.get('retour'));
 const checkableA4=o=>(o?.state==='awaiting_payment'&&o.prepay_enabled===true)||(o?.state==='ready_to_pay'&&o.wallet_enabled===true);
 const paidA4=o=>['paid','paid_awaiting_partner'].includes(o.state);
 let paymentChecks=[];
@@ -32,24 +32,24 @@ function recentMonCashOrder(){
 }
 function reconcileMonCash(order,row){
  const note=document.createElement('p');note.setAttribute('role','status');row.querySelector('.account-order-content').append(note);
- const button=document.createElement('button');button.type='button';button.className='row-button';button.textContent='Vérifier le paiement MonCash';row.querySelector('.account-order-content').append(button);
+ const button=document.createElement('button');button.type='button';button.className='row-button';button.textContent='Vérifier le paiement';row.querySelector('.account-order-content').append(button);
  let finished=false,lastCheck=0;
  async function check(automatic=false){
   const now=Date.now();
   if(finished||button.disabled||!row.isConnected||(automatic&&now-lastCheck<20000))return;
   lastCheck=now;
-  button.disabled=true;note.textContent='Vérification du paiement MonCash…';
+  button.disabled=true;note.textContent='Vérification du paiement…';
   try{
    const {data}=await c.auth.getSession();
    const token=data?.session?.access_token;if(!token)throw Error('session');
    const prepay=order.state==='awaiting_payment';
    const response=await fetch(prepay?'/api/a4-prepay':'/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({operation:'status',...(prepay?{order_id:order.order_id}:{})})});
    const v=await response.json();
-   if(!response.ok||v.order_id!==order.order_id||v.mode!=='live'||v.method!=='moncash'||v.currency!=='HTG'||Math.round(Number(v.amount)*100)!==order.total_minor)throw Error('evidence');
+   if(!response.ok||v.order_id!==order.order_id||v.mode!=='live'||!(prepay?['moncash','natcash']:['moncash']).includes(v.method)||v.currency!=='HTG'||Math.round(Number(v.amount)*100)!==order.total_minor)throw Error('evidence');
    if(v.state==='completed'){
     const badge=row.querySelector('.account-badge');badge.textContent=prepay?'Payée · en attente de l’imprimerie':'Payée';badge.className='account-badge account-badge--success';
     row.classList.add('account-order-card--paid');
-    note.textContent='Paiement MonCash confirmé par AnbaLakay.';finished=true;button.hidden=true;
+    note.textContent='Paiement confirmé par AnbaLakay.';finished=true;button.hidden=true;
     return;
    }
    if(v.state==='failed'){

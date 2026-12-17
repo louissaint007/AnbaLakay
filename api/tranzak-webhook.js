@@ -13,7 +13,7 @@ module.exports=async function(req,res){
  try{evt=JSON.parse(raw.toString('utf8'));}catch{return res.status(400).end();}
  const d=evt?.data, ref=typeof d?.reference==='string'?d.reference:'';
  const m=ref.match(/^ANBA-A4-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i);
- if(!m||!['payment.success','payment.failed'].includes(evt.event)||d.payment_method!=='moncash'||d.currency!=='HTG')
+ if(!m||!['payment.success','payment.failed'].includes(evt.event)||!['moncash','natcash'].includes(d.payment_method)||d.currency!=='HTG')
   return res.status(200).json({received:true});
  const id=String(d.transaction_id??'');
  if(!/^[0-9]{4,32}$/.test(id))return res.status(400).end();
@@ -22,7 +22,7 @@ module.exports=async function(req,res){
  try{
   const r=await fetch('https://pyehdtxtzsfapsgxurkn.supabase.co/functions/v1/anba-a4-prepay',{method:'POST',
    headers:{Authorization:'Bearer '+credential,'Content-Type':'application/json'},redirect:'error',
-   signal:AbortSignal.timeout(11000),body:JSON.stringify({operation:'webhook_status',order_id:m[1],transaction_id:id})});
+   signal:AbortSignal.timeout(11000),body:JSON.stringify({operation:'webhook_status',order_id:m[1],transaction_id:id,method:d.payment_method})});
   if(!r.ok)return res.status(503).end();
   return res.status(200).json({received:true});
  }catch{return res.status(503).end();}

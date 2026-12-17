@@ -4,11 +4,13 @@ const GATEWAY='https://api.tranzak.co/api/gateway/v1';
 const ids=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i, tx=/^[0-9]{4,32}$/;
 const states=['pending','processing','completed','failed'];
 const hosts=['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co','moncashbutton.digicelgroup.com'];
-function safeUrl(input){
+const methods=['moncash','natcash'];
+const natcashDomain=/^(?:[a-z0-9-]+\.)*(?:natcom|natcash)\.com\.ht$/;
+function safeUrl(input,method){
  try{
   if(typeof input!=='string'||input.length>4096)return null;
   const u=new URL(input);
-  return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&hosts.includes(u.hostname)?u.href:null;
+  return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&(method==='natcash'?(natcashDomain.test(u.hostname)||hosts.slice(0,4).includes(u.hostname)):hosts.includes(u.hostname))?u.href:null;
  }catch{return null;}
 }
 function minor(n){
@@ -33,6 +35,8 @@ async function handle(req,env,network=fetch){
  if(!ids.test(body?.order_id||'')||!['status','start','webhook_status'].includes(body?.operation)
    ||(body.operation==='start'&&body.confirm!==true))return json({error:'invalid_request'},400);
  const order=body.order_id;
+ const requested=body.method??null;
+ if(requested!==null&&(!methods.includes(requested)||body.operation==='status'))return json({error:'invalid_request'},400);
  const read=(endpoint,options={})=>network(endpoint,{...options,redirect:'error',signal:AbortSignal.timeout(6500)});
  try{
   let buyer;
@@ -49,20 +53,40 @@ async function handle(req,env,network=fetch){
    buyer=user.id;
   }
   async function ledger(op,extra={}){
-   const r=await read(url+'/rest/v1/rpc/anbalakay_a4_prepay_session',{method:'POST',
+   const r=await read(url+'/rest/v1/rpc/anbalakay_a4_prepay_session_wallet',{method:'POST',
      headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},
      body:JSON.stringify({p_buyer:buyer,p_order:order,p_operation:op,...extra})});
    if(!r.ok)throw Error('ledger');
    const l=await r.json();
-   if(l&&(l.order_id!==order||l.reference!=='ANBA-A4-'+order||minor(l.amount)<2500))throw Error('ledger_mismatch');
+   if(l&&(l.order_id!==order||l.reference!=='ANBA-A4-'+order||minor(l.amount)<2500||!methods.includes(l.method)))throw Error('ledger_mismatch');
    return l;
   }
-  let l=await ledger(body.operation==='start'?'claim':'status');
+  let l=await ledger('status');
   if(!l)return json({error:'not_allowed'},404);
   const h={'X-Api-Key':key,'Content-Type':'application/json'};
+  async function offersNatcash(){
+   if(l.natcash_pilot_enabled!==true)return false;
+   try{
+    const r=await read(GATEWAY+'/payment-methods',{headers:h});
+    if(!r.ok)return false;
+    const p=await r.json();
+    if(p?.success!==true||p.test_mode===true)return false;
+    const list=Array.isArray(p.data)?p.data:p.data?.methods??p.methods;
+    const n=Array.isArray(list)?list.find(x=>(x?.payment_method??x?.method??x?.id)==='natcash'):null;
+    const min=Number(n?.min_amount),max=n?.max_amount==null?Infinity:Number(n.max_amount);
+    return n?.available===true&&Array.isArray(n.currencies)&&n.currencies.includes('HTG')&&Number.isFinite(min)&&min>0&&minor(l.amount)/100>=min&&minor(l.amount)/100<=max;
+   }catch{return false}
+  }
+  if(body.operation==='start'){
+   const method=requested??(l.state==='ready'?'moncash':l.method);
+   if(l.state==='ready'&&method==='natcash'&&!await offersNatcash())return json({error:'method_unavailable'},409);
+   if(l.state==='ready')l=await ledger('claim',{p_method:method});
+   if(!l)return json({error:'not_allowed'},404);
+   if(l.method!==method)return json({error:'other_method_in_progress'},409);
+  }
   function evidence(d,id){
    const ref=String(d?.transaction_id??'');
-   if(!tx.test(ref)||(id&&ref!==id)||d.reference!==l.reference||d.payment_method!=='moncash'||
+   if(!tx.test(ref)||(id&&ref!==id)||d.reference!==l.reference||d.payment_method!==l.method||
       d.currency!=='HTG'||minor(d.amount)!==minor(l.amount)||d.test_mode===true||!states.includes(d.status))throw Error('payment_mismatch');
    return {ref,data:d};
   }
@@ -76,11 +100,11 @@ async function handle(req,env,network=fetch){
   }
   async function observe(p,acceptedUrl){
    l=await ledger('observe',{p_id:p.ref,p_state:p.data.status,p_amount:Number(p.data.amount),p_reference:p.data.reference,
-     p_url:safeUrl(acceptedUrl||p.data.payment_url)});
+     p_url:safeUrl(acceptedUrl||p.data.payment_url,l.method),p_method:l.method});
    if(!l)throw Error('ledger_missing');
   }
   if(webhook){
-   if(l.state==='ready'||(l.transaction_id&&l.transaction_id!==body.transaction_id))return json({error:'not_allowed'},409);
+   if((requested&&l.method!==requested)||l.state==='ready'||(l.transaction_id&&l.transaction_id!==body.transaction_id))return json({error:'not_allowed'},409);
    if(['creating','pending','processing'].includes(l.state))
     await observe(await provider('/payments/'+body.transaction_id,body.transaction_id));
    return json({received:true});
@@ -88,7 +112,7 @@ async function handle(req,env,network=fetch){
   if(l.claimed){
    const r=await read(GATEWAY+'/checkout-sessions',{method:'POST',
     headers:{...h,'Idempotency-Key':l.reference},
-    body:JSON.stringify({amount:minor(l.amount)/100,currency:'HTG',payment_method:'moncash',customer_name:'Client AnbaLakay',reference:l.reference})});
+    body:JSON.stringify({amount:minor(l.amount)/100,currency:'HTG',payment_method:l.method,customer_name:'Client AnbaLakay',reference:l.reference})});
    if(r.ok){
     const p=await r.json();
     if(p.success!==true||p.test_mode!==false)throw Error('provider_mode');
@@ -105,8 +129,8 @@ async function handle(req,env,network=fetch){
   }else if(['pending','processing'].includes(l.state)&&tx.test(l.transaction_id||'')){
    await observe(await provider('/payments/'+l.transaction_id,l.transaction_id));
   }
-  const payment=body.operation==='start'&&['pending','processing'].includes(l.state)?safeUrl(l.payment_url):null;
-  return json({order_id:l.order_id,amount:minor(l.amount)/100,mode:'live',method:'moncash',currency:'HTG',state:l.state,...(payment?{payment_url:payment}:{})});
+  const payment=body.operation==='start'&&['pending','processing'].includes(l.state)?safeUrl(l.payment_url,l.method):null;
+  return json({order_id:l.order_id,amount:minor(l.amount)/100,mode:'live',method:l.method,currency:'HTG',state:l.state,...(payment?{payment_url:payment}:{}),...(body.operation==='start'&&l.method==='natcash'&&['pending','processing'].includes(l.state)&&!payment?{redirect_unavailable:true}:{}),...(l.state==='ready'?{available_methods:await offersNatcash()?methods:['moncash']}: {})});
  }catch{return json({error:'verification_unavailable'},502);}
 }
 Deno.serve(req=>handle(req,Deno.env));

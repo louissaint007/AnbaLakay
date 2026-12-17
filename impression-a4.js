@@ -10,8 +10,8 @@ const mime=['image/jpeg','image/png','image/webp'];
 const zoneList=['Lalue','Delmas','Pétion-Ville','Port-au-Prince'];
 const ids=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const labels={
- payment_failed:'La tentative MonCash a échoué. Si ton portefeuille n’a pas été débité, tu peux passer une nouvelle commande.',
- awaiting_payment:'Commande enregistrée. Vous pouvez maintenant payer par MonCash.',
+ payment_failed:'La tentative a échoué. Si ton portefeuille n’a pas été débité, tu peux passer une nouvelle commande.',
+ awaiting_payment:'Commande enregistrée. Choisissez votre mode de paiement.',
  paid_awaiting_partner:'Paiement reçu. L’imprimerie doit encore confirmer la prise en charge.',
  awaiting_partner:'Commande reçue. Vous pourrez payer une fois qu’elle l’aura acceptée.',
  ready_to_pay:'L’imprimerie a accepté votre commande.',
@@ -40,8 +40,9 @@ function validOrder(x){
 }
 const canPay=x=>(x?.state==='awaiting_payment'&&x.prepay_enabled===true)||(x?.state==='ready_to_pay'&&x.wallet_enabled===true);
 let paymentBusy=false;
-const walletNote=$('a4-wallet-note'), providerLink=$('a4-provider-link');
-function clearPayment(){wallet.hidden=true;wallet.disabled=false;providerLink.hidden=true;providerLink.removeAttribute('href');}
+const walletNote=$('a4-wallet-note'), providerLink=$('a4-provider-link'), natcash=$('a4-natcash');
+const walletButton=method=>method==='natcash'?natcash:wallet, walletName=method=>method==='natcash'?'NatCash':'MonCash';
+function clearPayment(){wallet.hidden=true;natcash.hidden=true;wallet.disabled=false;natcash.disabled=false;providerLink.hidden=true;providerLink.removeAttribute('href');}
 function show(x,focus=false){
  if(!validOrder(x))throw Error('invalid_order');
  const changed=active?.order_id!==x.order_id;
@@ -54,41 +55,51 @@ function show(x,focus=false){
  if(allowed)void walletAction(x.order_id,'status');
  if(focus)$('a4-result-title').focus();
 }
-async function walletAction(id,operation){
+async function walletAction(id,operation,method){
  if(paymentBusy||active?.order_id!==id||!canPay(active))return;
- paymentBusy=true;wallet.disabled=true;
+ const pressed=walletButton(method);
+ paymentBusy=true;wallet.disabled=true;natcash.disabled=true;
  if(operation==='start'){
-  wallet.setAttribute('aria-busy','true');
-  wallet.textContent='Ouverture de MonCash…';
+  pressed.setAttribute('aria-busy','true');
+  pressed.textContent='Ouverture de '+walletName(method)+'…';
   walletNote.textContent='Préparation du paiement en cours. Patiente un instant.';
  }
  try{
   const {data}=await c.auth.getSession();if(!data?.session?.access_token)throw Error('sign_in');
   const prepay=active.state==='awaiting_payment';
-  const r=await fetch(prepay?'/api/a4-prepay':'/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({operation,confirm:operation==='start',...(prepay?{order_id:id}:{})})});
+  const r=await fetch(prepay?'/api/a4-prepay':'/api/wallet-live-pilot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({operation,confirm:operation==='start',...(prepay?{order_id:id,...(method?{method}:{})}:{})})});
   const p=await r.json();if(!r.ok)throw Error(p.error||'unavailable');
   if(active?.order_id!==id)return;
-  if(p.order_id!==id||p.mode!=='live'||p.method!=='moncash'||Math.round(Number(p.amount)*100)!==active.total_minor||p.currency!=='HTG')throw Error('mismatch');
+  if(p.order_id!==id||p.mode!=='live'||!(prepay?['moncash','natcash']:['moncash']).includes(p.method)||(operation==='start'&&method&&p.method!==method)||Math.round(Number(p.amount)*100)!==active.total_minor||p.currency!=='HTG')throw Error('mismatch');
   if(p.state==='completed'){clearPayment();active.state=prepay?'paid_awaiting_partner':'paid';result.classList.add('a4-order-paid');$('a4-order-state').textContent=labels[active.state];walletNote.textContent='';void historyList();return;}
   if(p.state==='failed'){clearPayment();active.state='payment_failed';$('a4-order-state').textContent=labels.payment_failed;walletNote.textContent='';void historyList();return;}
   if(p.state==='creating'){clearPayment();$('a4-order-state').textContent='Paiement en préparation. Ne lance pas une autre tentative.';walletNote.textContent='';return;}
   if(!['ready','pending','processing'].includes(p.state))throw Error('mismatch');
-  $('a4-order-state').textContent=p.state==='ready'?labels[active.state]:'Paiement MonCash en attente de confirmation.';
-  wallet.textContent=p.state==='ready'?'Payer '+htg(active.total_minor)+' avec MonCash':'Rouvrir le même paiement MonCash';
-  wallet.hidden=!providerLink.hidden;
-  walletNote.textContent=p.state==='ready'?'Vérifie le montant avant de payer sur le site officiel MonCash.':'Paiement en attente. Ne lance pas une deuxième tentative.';
+  const name=walletName(p.method);
+  $('a4-order-state').textContent=p.state==='ready'?labels[active.state]:'Paiement '+name+' en attente de confirmation.';
+  const choices=p.state==='ready'?['moncash',...(prepay&&Array.isArray(p.available_methods)&&p.available_methods.includes('natcash')?['natcash']:[])]:[p.method];
+  for(const choice of ['moncash','natcash']){
+   const b=walletButton(choice);
+   b.textContent=p.state==='ready'?'Payer '+htg(active.total_minor)+' avec '+walletName(choice):'Rouvrir le même paiement '+walletName(choice);
+   b.hidden=!providerLink.hidden||!choices.includes(choice);
+  }
+  walletNote.textContent=p.state==='ready'?'Vérifie le montant avant de payer.':'Paiement en attente. Ne lance pas une deuxième tentative.';
+  if(p.redirect_unavailable===true){
+   clearPayment();walletNote.textContent='Le portail NatCash n’a pas pu être ouvert en toute sécurité. Ne paie pas cette commande ailleurs ; vérifie son statut.';return;
+  }
   if(operation==='start'&&p.payment_url){
    const u=new URL(p.payment_url);
    const hosts=['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co','moncashbutton.digicelgroup.com'];
-   if(u.protocol!=='https:'||u.port||u.username||u.password||!hosts.includes(u.hostname))throw Error('invalid_provider_url');
-   providerLink.href=u.href;providerLink.hidden=false;wallet.hidden=true;providerLink.focus();
-   walletNote.textContent='Si MonCash ne te renvoie pas dans Mon espace, reviens à cet onglet pour vérifier le statut.';
+   const allowed=p.method==='natcash'?(hosts.slice(0,4).includes(u.hostname)||/^(?:[a-z0-9-]+\.)*(?:natcom|natcash)\.com\.ht$/.test(u.hostname)):hosts.includes(u.hostname);
+   if(u.protocol!=='https:'||u.port||u.username||u.password||!allowed)throw Error('invalid_provider_url');
+   providerLink.href=u.href;providerLink.textContent='Ouvrir '+name;providerLink.hidden=false;wallet.hidden=true;natcash.hidden=true;providerLink.focus();
+   walletNote.textContent='Si '+name+' ne te renvoie pas dans Mon espace, reviens à cet onglet pour vérifier le statut.';
   }
  }catch(e){
   if(active?.order_id===id){clearPayment();$('a4-order-state').textContent='Statut du paiement non confirmé.';walletNote.textContent=operation==='start'?'Impossible de confirmer l’ouverture du paiement. Vérifie le statut avant de réessayer.':'MonCash n’est pas disponible pour cette commande. Vérifie le statut dans un instant.';}
  }finally{
-  paymentBusy=false;wallet.disabled=false;
-  if(operation==='start')wallet.removeAttribute('aria-busy');
+  paymentBusy=false;wallet.disabled=false;natcash.disabled=false;
+  if(operation==='start')pressed.removeAttribute('aria-busy');
  }
 }
 providerLink.addEventListener('click',()=>{
@@ -98,7 +109,8 @@ providerLink.addEventListener('click',()=>{
 window.addEventListener('focus',()=>{
  if(active&&providerLink.href&&!providerLink.hidden)void walletAction(active.order_id,'status');
 });
-wallet.addEventListener('click',()=>{if(active)void walletAction(active.order_id,'start')});
+wallet.addEventListener('click',()=>{if(active)void walletAction(active.order_id,'start','moncash')});
+natcash.addEventListener('click',()=>{if(active)void walletAction(active.order_id,'start','natcash')});
 async function historyList(openReady=false){
  const {data,error}=await c.rpc('anbalakay_a4_my_orders');
  if(error||!Array.isArray(data)||!data.some(validOrder))return;
@@ -211,7 +223,7 @@ async function init(){
   const {data,error}=await c.rpc('anbalakay_a4_checkout_info');
   if(!error&&validateInfo(data)){
    info=data;
-   if(info.prepay_available){$('a4-intro').textContent='Ajoutez votre image et choisissez le nombre de copies. Payez ensuite par MonCash, sans attendre l’imprimerie.';$('a4-pay-guidance').textContent='Vous confirmerez le paiement sur la page MonCash.';}
+   if(info.prepay_available){$('a4-intro').textContent='Ajoutez votre image et choisissez le nombre de copies. Payez ensuite en ligne, sans attendre l’imprimerie.';$('a4-pay-guidance').textContent='Vous confirmerez le paiement sur la page MonCash.';}
    $('a4-title').textContent=info.product.name||'Impression A4';$('a4-unit').textContent=htg(info.product.unit_price_minor);$('a4-min').textContent=htg(info.product.minimum_minor);
   }
   if(!user){
