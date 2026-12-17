@@ -10,7 +10,7 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  await db.exec(`create role anon; create role authenticated; create role service_role; create schema private; create schema auth; create schema storage;
  grant usage on schema private to authenticated;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
- create table auth.users(id uuid primary key);
+ create table auth.users(id uuid primary key,raw_user_meta_data jsonb);
  create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, metadata jsonb);
  create table public.anbalakay_products(id uuid primary key,partner_id uuid, name text,price_htg numeric(12,2),is_published bool,is_example bool,service_type text,min_quantity integer);
  create table public.anbalakay_admins(user_id uuid);
@@ -23,7 +23,7 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  create table public.anbalakay_orders(id uuid primary key default gen_random_uuid(),quote_id uuid references public.anbalakay_quotes(id),user_id uuid,partner_id uuid,product_name text,
  quantity int,details text,zone text,amount_htg numeric(12,2),status text default 'a_confirmer',payment_status text default 'non_paye',created_at timestamptz default now());
  create table public.anbalakay_wallet_live_pilot(order_id uuid,owner_id uuid,state text,transaction_id text);
- insert into auth.users values('${a}'),('${b}'),('${s}'),('${t}'),('${admin}');
+ insert into auth.users(id) values('${a}'),('${b}'),('${s}'),('${t}'),('${admin}');
  insert into public.anbalakay_admins values('${admin}');
  insert into public.anbalakay_partners values('${p}','First shop',true),('${q}','Backup shop',true);
  insert into public.anbalakay_partner_members values('${s}','${p}'),('${t}','${q}');
@@ -35,6 +35,9 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  await db.exec(readFileSync('supabase/migrations/20261217034400_freda_ussd_pilot.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20261217074500_anbalakay_a4_tranzak_prepay.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20261217083000_anbalakay_a4_natcash_candidate.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261217213000_anbalakay_a4_same_order_retry.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261215180000_anbalakay_pickup_handoff.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261217221452_a4_pickup_status.sql','utf8'));
  const file=(owner,i)=>owner+'/f0000000-0000-4000-8000-'+String(i).padStart(12,'0')+'.png';
  const id=(i)=>'aa000000-0000-4000-8000-'+String(i).padStart(12,'0');
  for(const [u,i] of [[a,1],[a,2],[a,3],[b,2],[b,3],[b,4]]) await db.query("insert into storage.objects(bucket_id,name,metadata) values('anbalakay-quote-artwork',$1,'{\"size\": 150, \"mimetype\": \"image/png\"}')",[file(u,i)]);
@@ -82,6 +85,29 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  await login();await assert.rejects(()=>db.query("update public.anbalakay_orders set status='pret' where id=$1",[x.order_id]),/acceptation/);
  await login(s);assert.equal((await rpc('decide',[x.order_id,false,'Machine en panne'])).state,'paid_awaiting_partner');
  assert.equal((await rpc('decide',[y.order_id,true,null])).state,'paid');
+ // Continue the exact A4 order paid through the simulated provider into pickup.
+ const pickup=async(action,payload)=>(await db.query('select public.anba_pickup_run($1,$2) as data',[action,payload])).rows[0].data;
+ const point=await pickup('register_point',{shop:p,label:'Comptoir A4',address:'Lalue, atelier fictif',latitude:18.53,longitude:-72.28});
+ assert.match(point.code,/^[0-9A-F]{8}$/);
+ await assert.rejects(()=>pickup('ready',{order_id:x.order_id,point_id:point.id}),/privilege/);
+ assert.equal((await pickup('ready',{order_id:y.order_id,point_id:point.id})).ok,true);
+ await login(b);assert.equal((await pickup('list',{role:'buyer',code:point.code})).orders.length,0);
+ await login(a);
+ const ready=(await pickup('list',{role:'buyer',code:point.code})).orders.find(o=>o.order_id===y.order_id);
+ assert.equal(ready.latitude,18.53);
+ assert.equal((await rpc('order_status',[y.order_id])).pickup_status,'pret');
+ assert.equal((await pickup('arrive',{order_id:y.order_id,code:point.code})).ok,true);
+ await login(s);
+ assert.equal((await pickup('handoff',{order_id:y.order_id})).ok,true);
+ assert.equal((await pickup('list',{role:'seller'})).orders.find(o=>o.order_id===y.order_id).confirmed,false);
+ await login(a);
+ assert.equal((await pickup('received',{order_id:y.order_id})).ok,true);
+ assert.equal((await pickup('list',{role:'buyer'})).orders.find(o=>o.order_id===y.order_id).confirmed,true);
+ assert.equal((await rpc('order_status',[y.order_id])).pickup_status,'remis');
+ assert.equal((await pickup('rate',{order_id:y.order_id,stars:5})).ok,true);
+ await login();
+ assert.deepEqual((await db.query('select status,payment_status from public.anbalakay_orders where id=$1',[y.order_id])).rows,[{status:'remis',payment_status:'paye'}]);
+
  await login(t);const r=await rpc('decide',[x.order_id,false,'Papier indisponible']);
  assert.equal(r.state,'unavailable');assert.equal(JSON.stringify(r).includes('refund'),false);
  assert.equal(await rpc('admin_refunds'),null);assert.equal(await rpc('admin_record_refund',[x.order_id,'DEMO-1']),false);
@@ -94,5 +120,5 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  assert.equal((await rpc('order_status',[x.order_id])),null);
  await login();assert.deepEqual((await db.query("select state,count(*)::int from private.anbalakay_a4_prepay group by state")).rows,[{state:'completed',count:2}]);
  await db.close();
- console.log('PASS : deux commandes identiques, paiement avant boutique, verrouillage concurrent, refus, reroutage, remboursement admin seulement.');
+ console.log('PASS : deux commandes identiques, paiement avant boutique, verrouillage concurrent, refus, reroutage, remboursement admin seulement, et retrait de la même commande avec deux confirmations.');
 })().catch(e=>{console.error(e);process.exit(1)});
