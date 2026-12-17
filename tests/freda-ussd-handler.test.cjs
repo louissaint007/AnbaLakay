@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const handler=require('../api/freda-live-ussd.js');
+const handler=require('../lib/freda-live-ussd-archived.cjs');
 test('handler refuses a wrong buyer and dispatches a 50 G invite exactly once',async(t)=>{
  const order='00000001-0100-4000-8000-000000000001', buyer='00000002-0100-4000-8000-000000000001';
  const other='00000003-0100-4000-8000-000000000001', reference='ANBA-USSD-FREDA-'+order;
