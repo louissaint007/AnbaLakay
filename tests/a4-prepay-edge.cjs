@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),{runInNewContext}=require('node:vm'),{readFileSync}=require('node:fs');
 test('Tranzak checkout uses the exact order and amount, and requires authoritative success',async()=>{
  const U='a0000000-0000-4000-8000-000000000001', O='b0000000-0000-4000-8000-000000000001', second='b0000000-0000-4000-8000-000000000002';
- let handler, sends=[], natcashAvailable=false, wrongEvidence=false;
+ let handler, sends=[], natcashAvailable=false, wrongEvidence=false,natcashPilot=true;
  const rows=new Map([O,second].map((id,i)=>[id,{order_id:id,reference:'ANBA-A4-'+id,amount:i?75:50,state:'ready',transaction_id:null,method:'moncash'}]));
  const payments=new Map();let confirmed=false;
  const config={SUPABASE_URL:'https://pyehdtxtzsfapsgxurkn.supabase.co',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service',ANBA_A4_TRANZAK_LIVE_KEY:'tk_live_fixture_123',ANBA_A4_NATCASH_HOST:'checkout.natcom.com.ht',ANBA_A4_NATCASH_ENABLED:'true'};
@@ -14,7 +14,7 @@ test('Tranzak checkout uses the exact order and amount, and requires authoritati
    const r=rows.get(a.p_order),claimed=r.state==='ready'&&a.p_operation==='claim';
    if(claimed){r.state='creating';r.method=a.p_method}
    if(a.p_operation==='observe'){assert.equal(a.p_method,r.method);assert.equal(a.p_reference,r.reference);assert.equal(a.p_amount,r.amount);r.state=a.p_state;r.transaction_id=a.p_id;r.payment_url=a.p_url;}
-   return Response.json({...r,claimed});
+   return Response.json({...r,claimed,natcash_pilot_enabled:natcashPilot});
   }
   if(u.pathname.endsWith('/payment-methods'))return Response.json({success:true,test_mode:false,data:[{payment_method:'natcash',available:natcashAvailable,currencies:['HTG'],min_amount:20,max_amount:3000}]});
   if(u.pathname.endsWith('/checkout-sessions')){
@@ -38,11 +38,11 @@ test('Tranzak checkout uses the exact order and amount, and requires authoritati
  assert.equal((await invoke(second,'start',true,'owner','natcash')).status,409);
  assert.equal(sends.length,1);
  natcashAvailable=true;
- config.ANBA_A4_NATCASH_ENABLED='false';
+ natcashPilot=false;
  assert.deepEqual((await (await invoke(second,'status',false)).json()).available_methods,['moncash']);
  assert.equal((await invoke(second,'start',true,'owner','natcash')).status,409);
  assert.equal(sends.length,1);
- config.ANBA_A4_NATCASH_ENABLED='true';
+ natcashPilot=true;
  assert.deepEqual((await (await invoke(second,'status',false)).json()).available_methods,['moncash','natcash']);
  const result=await (await invoke(second,'start',true,'owner','natcash')).json();
  assert.equal(result.amount,75);assert.equal(result.method,'natcash');assert.match(result.payment_url,/^https:\/\/checkout\.natcom\.com\.ht\//);

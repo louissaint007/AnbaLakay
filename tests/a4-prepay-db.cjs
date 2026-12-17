@@ -68,6 +68,8 @@ const a='a0000000-0000-4000-8000-000000000001', b='a0000000-0000-4000-8000-00000
  const observeWallet=(order,tx,state,method,url=null)=>wallet(a,order,'observe',tx,state,50,'ANBA-A4-'+order,url,method);
  assert.equal(await wallet(b,y.order_id,'status'),null);
  assert.equal((await wallet(a,x.order_id,'status')).method,'moncash');
+ assert.equal(await claimWallet(y.order_id,'natcash'),null);
+ await login();await db.exec('update private.anbalakay_a4_configuration set natcash_pilot_enabled=true where singleton');
  const winner=await claimWallet(y.order_id,'natcash');
  assert.equal(winner.claimed,true);assert.equal(winner.method,'natcash');
  const lost=await claimWallet(y.order_id,'moncash');

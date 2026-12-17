@@ -84,10 +84,13 @@ async function walletAction(id,operation,method){
    b.hidden=!providerLink.hidden||!choices.includes(choice);
   }
   walletNote.textContent=p.state==='ready'?'Vérifie le montant avant de payer.':'Paiement en attente. Ne lance pas une deuxième tentative.';
+  if(p.redirect_unavailable===true){
+   clearPayment();walletNote.textContent='Le portail NatCash n’a pas pu être ouvert en toute sécurité. Ne paie pas cette commande ailleurs ; vérifie son statut.';return;
+  }
   if(operation==='start'&&p.payment_url){
    const u=new URL(p.payment_url);
    const hosts=['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co','moncashbutton.digicelgroup.com'];
-   const allowed=p.method==='natcash'?(hosts.slice(0,4).includes(u.hostname)||/^(?:[a-z0-9-]+\.)*natcom\.com\.ht$/.test(u.hostname)):hosts.includes(u.hostname);
+   const allowed=p.method==='natcash'?(hosts.slice(0,4).includes(u.hostname)||/^(?:[a-z0-9-]+\.)*(?:natcom|natcash)\.com\.ht$/.test(u.hostname)):hosts.includes(u.hostname);
    if(u.protocol!=='https:'||u.port||u.username||u.password||!allowed)throw Error('invalid_provider_url');
    providerLink.href=u.href;providerLink.textContent='Ouvrir '+name;providerLink.hidden=false;wallet.hidden=true;natcash.hidden=true;providerLink.focus();
    walletNote.textContent='Si '+name+' ne te renvoie pas dans Mon espace, reviens à cet onglet pour vérifier le statut.';

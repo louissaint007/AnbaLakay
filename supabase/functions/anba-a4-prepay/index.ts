@@ -5,11 +5,12 @@ const ids=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i, tx=/^[0-9]{4,32}$/;
 const states=['pending','processing','completed','failed'];
 const hosts=['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co','moncashbutton.digicelgroup.com'];
 const methods=['moncash','natcash'];
-function safeUrl(input,method,natcashHost){
+const natcashDomain=/^(?:[a-z0-9-]+\.)*(?:natcom|natcash)\.com\.ht$/;
+function safeUrl(input,method){
  try{
   if(typeof input!=='string'||input.length>4096)return null;
   const u=new URL(input);
-  return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&(method==='natcash'?(u.hostname===natcashHost||['tranzak.co','www.tranzak.co','api.tranzak.co','dashboard.tranzak.co'].includes(u.hostname)):hosts.includes(u.hostname))?u.href:null;
+  return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&(method==='natcash'?(natcashDomain.test(u.hostname)||hosts.slice(0,4).includes(u.hostname)):hosts.includes(u.hostname))?u.href:null;
  }catch{return null;}
 }
 function minor(n){
@@ -22,9 +23,6 @@ async function handle(req,env,network=fetch){
  if(req.method!=='POST')return json({error:'method_not_allowed'},405);
  const url=env.get('SUPABASE_URL'),anon=env.get('SUPABASE_ANON_KEY'),service=env.get('SUPABASE_SERVICE_ROLE_KEY'),key=env.get('ANBA_A4_TRANZAK_LIVE_KEY');
  if(url!==LIVE||!anon||!service||!/^tk_live_[A-Za-z0-9_-]+$/.test(key||''))return json({error:'payment_unavailable'},503);
- const requestedHost=env.get('ANBA_A4_NATCASH_HOST')||'';
- const natcashHost=(hosts.slice(0,4).includes(requestedHost)||/^(?:[a-z0-9-]+\.)*natcom\.com\.ht$/.test(requestedHost))?requestedHost:null;
- const natcashEnabled=env.get('ANBA_A4_NATCASH_ENABLED')==='true'&&!!natcashHost;
  const authorization=req.headers.get('Authorization');
  if(typeof authorization!=='string'||!/^Bearer \S{1,8192}$/i.test(authorization))return json({error:'sign_in'},401);
  let body;
@@ -67,7 +65,7 @@ async function handle(req,env,network=fetch){
   if(!l)return json({error:'not_allowed'},404);
   const h={'X-Api-Key':key,'Content-Type':'application/json'};
   async function offersNatcash(){
-   if(!natcashEnabled)return false;
+   if(l.natcash_pilot_enabled!==true)return false;
    try{
     const r=await read(GATEWAY+'/payment-methods',{headers:h});
     if(!r.ok)return false;
@@ -102,7 +100,7 @@ async function handle(req,env,network=fetch){
   }
   async function observe(p,acceptedUrl){
    l=await ledger('observe',{p_id:p.ref,p_state:p.data.status,p_amount:Number(p.data.amount),p_reference:p.data.reference,
-     p_url:safeUrl(acceptedUrl||p.data.payment_url,l.method,natcashHost),p_method:l.method});
+     p_url:safeUrl(acceptedUrl||p.data.payment_url,l.method),p_method:l.method});
    if(!l)throw Error('ledger_missing');
   }
   if(webhook){
@@ -131,8 +129,8 @@ async function handle(req,env,network=fetch){
   }else if(['pending','processing'].includes(l.state)&&tx.test(l.transaction_id||'')){
    await observe(await provider('/payments/'+l.transaction_id,l.transaction_id));
   }
-  const payment=body.operation==='start'&&['pending','processing'].includes(l.state)?safeUrl(l.payment_url,l.method,natcashHost):null;
-  return json({order_id:l.order_id,amount:minor(l.amount)/100,mode:'live',method:l.method,currency:'HTG',state:l.state,...(payment?{payment_url:payment}:{}),...(l.state==='ready'?{available_methods:await offersNatcash()?methods:['moncash']}: {})});
+  const payment=body.operation==='start'&&['pending','processing'].includes(l.state)?safeUrl(l.payment_url,l.method):null;
+  return json({order_id:l.order_id,amount:minor(l.amount)/100,mode:'live',method:l.method,currency:'HTG',state:l.state,...(payment?{payment_url:payment}:{}),...(body.operation==='start'&&l.method==='natcash'&&['pending','processing'].includes(l.state)&&!payment?{redirect_unavailable:true}:{}),...(l.state==='ready'?{available_methods:await offersNatcash()?methods:['moncash']}: {})});
  }catch{return json({error:'verification_unavailable'},502);}
 }
 Deno.serve(req=>handle(req,Deno.env));
